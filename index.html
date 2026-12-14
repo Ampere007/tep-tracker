@@ -182,6 +182,14 @@ ul.wl{list-style:none;margin:0;padding:6px}
 .wgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
 .wp{display:flex;flex-direction:column;text-align:left;padding:0;border:2px solid var(--edge);border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:4px 4px 0 var(--edge);transition:transform .12s}
 .wp:hover{transform:translate(-2px,-2px)}
+.wpw{display:flex;flex-direction:column;border:2px solid var(--edge);border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:4px 4px 0 var(--edge);transition:transform .12s}
+.wpw:hover{transform:translate(-2px,-2px)}
+.wpw .wp{border:0;border-radius:0;box-shadow:none;background:none;flex:1}
+.wpw .wp:hover{transform:none}
+.wlk{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;margin:0 10px 10px;padding:8px 10px;border-radius:10px;font:600 14px var(--fh);line-height:1.3;border:2px solid var(--edge);background:var(--hl);color:var(--hli)}
+.wlk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlk:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wlk.off{background:none;color:var(--mute);border:1px dashed var(--line);font-weight:500}
 .ph{position:relative;display:block;aspect-ratio:4/5;background:var(--soft);overflow:hidden}
 .ph img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .ph.broken img,.slide.broken img{visibility:hidden}
@@ -422,6 +430,15 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
   </form>
 </dialog>
 
+<dialog id="dW" aria-labelledby="dW-h">
+  <form id="fW" autocomplete="off">
+    <div class="dh"><h2 id="dW-h">ผูกวาร์ปกับงาน</h2><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
+    <p id="w-what" style="margin:0;color:var(--mute)"></p>
+    <label class="field">เป็นเฉลยของงานไหน<select id="w-task" required></select></label>
+    <div class="df"><button type="button" class="ghost" data-close>ยกเลิก</button><button class="pri" type="submit">บันทึก</button></div>
+  </form>
+</dialog>
+
 <dialog id="dT" aria-labelledby="dT-h">
   <form id="fT" autocomplete="off">
     <div class="dh"><h2 id="dT-h">เพิ่มงาน</h2><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
@@ -510,7 +527,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
     <label class="drop" id="u-drop"><input type="file" id="u-file" class="vh" accept="image/*" multiple>
       <span>แตะเพื่อเลือกรูป หรือถ่ายรูปงาน</span><small>ลากไฟล์มาวาง หรือวางรูปจากคลิปบอร์ดก็ได้ สูงสุด 30 รูป</small></label>
     <div class="thumbs" id="u-thumbs"></div>
-    <label class="field">เป็นวาร์ปของงานไหน<select id="u-task"></select></label>
+    <label class="field">เป็นเฉลยของงานไหน <small style="color:var(--mute);font-weight:400">(เลือกไว้ เพื่อนกดที่งานแล้วจะเจอรูปนี้)</small><select id="u-task"></select></label>
     <fieldset id="u-subj-f"><legend>วิชา</legend><div class="chips" id="u-subj"></div></fieldset>
     <label class="field">หัวข้อ<input id="u-title" maxlength="80" placeholder="เช่น แบบฝึกหัด 2.3 ครบทุกข้อ"></label>
     <label class="field">โน้ตถึงเพื่อน<textarea id="u-note" maxlength="500" placeholder="เช่น ข้อ 7 ไม่ชัวร์ ใครได้คำตอบอื่นบอกด้วย"></textarea></label>
@@ -522,7 +539,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
 <dialog id="dV" class="viewer" aria-labelledby="v-h">
   <div class="vtop"><div><p id="v-sub"></p><h2 id="v-h"></h2></div><span id="v-n"></span><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
   <div class="strip" id="v-strip" tabindex="0" aria-label="รูปงาน"></div>
-  <div class="vbot"><button type="button" class="ghost" id="v-prev">ก่อนหน้า</button><a class="ghost" id="v-open" target="_blank" rel="noopener">เปิดรูปเต็ม</a><button type="button" class="ghost" id="v-next">ถัดไป</button><button type="button" class="ghost danger" id="v-del" hidden>ลบวาร์ปนี้</button></div>
+  <div class="vbot"><button type="button" class="ghost" id="v-prev">ก่อนหน้า</button><a class="ghost" id="v-open" target="_blank" rel="noopener">เปิดรูปเต็ม</a><button type="button" class="ghost" id="v-next">ถัดไป</button><button type="button" class="ghost" id="v-task" hidden>📌 เปิดงานนี้</button><button type="button" class="ghost danger" id="v-del" hidden>ลบวาร์ปนี้</button></div>
   <p id="v-note"></p>
 </dialog>
 
@@ -773,8 +790,10 @@ function renderGallery(tasks){
  if(!W.length){$('#wgal').innerHTML=`<div class="wnone"><span class="big">${I.cam}</span><div><h3>${st.subj==='all'?'ยังไม่มีวาร์ป':'ยังไม่มีวาร์ป'+esc(subjOf(st.subj).name)}</h3><p>${up?'ถ่ายรูปงานที่ทำเสร็จแล้วอัปโหลดไว้ เลือกได้ว่าเป็นของงานไหน':'เมื่อมีคนอัปโหลดรูปงาน จะขึ้นที่นี่'}</p></div>${up?'<button class="pri" data-a="upload">+ อัปโหลดวาร์ป</button>':''}</div>`;return}
  const byId={};tasks.forEach(t=>byId[t.id]=t);
  $('#wgal').innerHTML=W.map(w=>{const s=subjOf(w.subj),t=byId[w.task],title=w.title||(t&&t.title)||'งานที่เสร็จแล้ว';
-  return`<button class="wp" data-a="viewWarp" data-id="${esc(w.id)}" aria-label="ดูวาร์ป ${esc(title)}"><span class="ph"><img src="${blob(esc(w.imgs[0]))}" alt="" loading="lazy">${w.imgs.length>1?`<b class="cnt">${w.imgs.length} รูป</b>`:''}</span>
-  <span class="wpb"><span class="pill" style="--c:${s.color}">${esc(s.sym)} · ${esc(s.name)}</span><strong>${esc(title)}</strong>${w.note?`<small>${esc(w.note)}</small>`:''}<small>${ago(w.ts)}</small></span></button>`}).join('');
+  const lk=t?`<button class="wlk" data-a="openT" data-id="${esc(t.id)}" title="เปิดงานที่วาร์ปนี้เป็นเฉลย"><span>📌 เฉลยของ: ${esc(t.title)}</span>→</button>`
+   :st.cloud?`<button class="wlk off" data-a="linkWarp" data-id="${esc(w.id)}"><span>${w.task?'งานเดิมถูกลบแล้ว · ':''}🔗 ผูกกับงาน</span></button>`:'';
+  return`<div class="wpw"><button class="wp" data-a="viewWarp" data-id="${esc(w.id)}" aria-label="ดูวาร์ป ${esc(title)}"><span class="ph"><img src="${blob(esc(w.imgs[0]))}" alt="" loading="lazy">${w.imgs.length>1?`<b class="cnt">${w.imgs.length} รูป</b>`:''}</span>
+  <span class="wpb"><span class="pill" style="--c:${s.color}">${esc(s.sym)} · ${esc(s.name)}</span><strong>${esc(title)}</strong>${w.note?`<small>${esc(w.note)}</small>`:''}<small>${ago(w.ts)}</small></span></button>${lk}</div>`}).join('');
 }
 function renderLinks(){
  const L=allLinks();const ss=subjects();let subs=st.subj==='all'?ss:ss.filter(s=>s.id===st.subj);
@@ -838,6 +857,8 @@ document.addEventListener('click',e=>{
  else if(a==='viewWarp'){const w=allWarps().find(x=>x.id===id);if(w)openViewer([w])}
  else if(a==='viewTask'){const ws=WT[id];if(ws&&ws.length)openViewer(ws.slice().reverse())}
  else if(a==='open'){const t=findTask(id,sc);if(t)openDetail(t)}
+ else if(a==='openT'){const t=allTasks().find(x=>x.id===id);if(t)openDetail(t)}
+ else if(a==='linkWarp'){const w=allWarps().find(x=>x.id===id);if(w)openLinkWarp(w)}
  else if(a==='dImg'){const ws=dTask&&WT[dTask.id];if(ws)openViewer(ws.slice().reverse(),+b.dataset.n||0)}
  else if(a==='editLink'){const l=findLink(id,sc);if(l)openLink(l)}
  else if(a==='copyLink'){const l=findLink(id,sc);if(l)copyText(l.url,'คัดลอกลิงก์แล้ว')}
@@ -936,6 +957,18 @@ $('#bk-load').onclick=async()=>{let o;try{o=JSON.parse($('#bk-in').value)}catch(
  if(!st.canShare&&cleanSubj(o.subjects)){local.subjects=cleanSubj(o.subjects);saveLocal()}
  $('#bk-in').value='';render();toast('นำเข้าแล้ว '+n+' รายการ')};
 
+/* link a warp to a task */
+let linkingW=null;
+function openLinkWarp(w){const ts=allTasks().filter(t=>t.scope==='cls').sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1);
+ if(!ts.length){toast('ยังไม่มีงานของห้องให้ผูก เพิ่มงานก่อนนะ');return}
+ linkingW=w;$('#w-what').textContent='วาร์ป “'+(w.title||'ไม่มีหัวข้อ')+'” · '+w.imgs.length+' รูป';
+ $('#w-task').innerHTML='<option value="">— เลือกงาน —</option>'+ts.map(t=>{const s=subjOf(t.subj),d=parseDue(t.due);return`<option value="${esc(t.id)}">${esc(s.sym)} · ${esc(t.title)}${d?' (ส่ง '+fDay.format(d)+')':''}</option>`}).join('');
+ const wt=(w.title||'').trim();const g=wt&&(ts.find(t=>t.subj===w.subj&&(t.title.includes(wt)||wt.includes(t.title)))||ts.find(t=>t.title.includes(wt)||wt.includes(t.title)));$('#w-task').value=g?g.id:'';
+ $('#dW').showModal()}
+$('#fW').addEventListener('submit',e=>{e.preventDefault();const w=linkingW,tid=$('#w-task').value,t=allTasks().find(x=>x.id===tid);if(!w||!t)return;$('#dW').close();
+ const doc={subj:t.subj,task:t.id,title:w.title||t.title,note:w.note||'',imgs:w.imgs,ts:w.ts||Date.now()};
+ gate(async()=>{if(await put('cls','warps',w.id,doc))toast('ผูกวาร์ปกับ “'+t.title.slice(0,30)+'” แล้ว')},'ใส่รหัสห้องเพื่อผูกวาร์ปนี้กับงาน')});
+
 /* task detail */
 let dTask=null;
 function openDetail(t){dTask={id:t.id,scope:t.scope};renderDetail();if(!$('#dD').open)$('#dD').showModal()}
@@ -966,9 +999,11 @@ function vShow(){const x=vList[vIdx];if(!x)return;const w=x.w,s=subjOf(w.subj),t
  $('#v-sub').textContent=s.name+' · '+ago(w.ts);$('#v-h').textContent=w.title||(t&&t.title)||'งานที่เสร็จแล้ว';
  $('#v-n').textContent=(vIdx+1)+' / '+vList.length;$('#v-note').textContent=w.note||'';$('#v-open').href=blob(x.id);
  $('#v-prev').disabled=vIdx===0;$('#v-next').disabled=vIdx===vList.length-1;
+ const vt=allTasks().find(z=>z.id===w.task),vb=$('#v-task');vb.hidden=!vt||(dTask&&dTask.id===w.task);vb.dataset.id=vt?vt.id:'';
  const del=$('#v-del');del.hidden=!st.cloud;vArmed=false;del.textContent='ลบวาร์ปนี้'}
 function vGo(k){k=Math.max(0,Math.min(vList.length-1,k));strip.scrollTo({left:k*strip.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});vIdx=k;vShow()}
 let vst;strip.addEventListener('scroll',()=>{clearTimeout(vst);vst=setTimeout(()=>{const k=Math.round(strip.scrollLeft/Math.max(1,strip.clientWidth));if(k!==vIdx){vIdx=k;vShow()}},80)});
+$('#v-task').onclick=()=>{const t=allTasks().find(x=>x.id===$('#v-task').dataset.id);$('#dV').close();if(t)openDetail(t)};
 $('#v-prev').onclick=()=>vGo(vIdx-1);$('#v-next').onclick=()=>vGo(vIdx+1);
 $('#dV').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();vGo(vIdx-1)}else if(e.key==='ArrowRight'){e.preventDefault();vGo(vIdx+1)}});
 $('#v-del').onclick=async()=>{const x=vList[vIdx];if(!x)return;const del=$('#v-del');
@@ -990,7 +1025,7 @@ function upSubjVis(){const tid=$('#u-task').value;$('#u-subj-f').hidden=!!tid;co
 function openUpload(pre){if(!canUpload()){if(st.cloud){gate(()=>openUpload(pre),'ใส่รหัสห้องเพื่ออัปโหลดวาร์ปให้ทุกคนในห้องเห็น')}else toast('ยังเชื่อมฐานข้อมูลไม่ได้ ลองรีโหลดหน้า');return}
  clearUp();const now=new Date();
  const ts=allTasks().filter(t=>!t.done||Date.now()-t.doneAt<14*864e5).sort((a,b)=>(a.done-b.done)||byDue(a,b));
- $('#u-task').innerHTML='<option value="">ไม่ระบุงาน</option>'+ts.map(t=>{const s=subjOf(t.subj),d=parseDue(t.due);return`<option value="${esc(t.id)}">${esc(s.sym)} · ${esc(t.title)}${d?' (ส่ง '+fDay.format(d)+')':''}</option>`}).join('');
+ $('#u-task').innerHTML='<option value="">— ไม่ผูกกับงาน —</option>'+ts.map(t=>{const s=subjOf(t.subj),d=parseDue(t.due);return`<option value="${esc(t.id)}">${esc(s.sym)} · ${esc(t.title)}${d?' (ส่ง '+fDay.format(d)+')':''}</option>`}).join('');
  $('#u-task').value=pre.task&&ts.some(t=>t.id===pre.task)?pre.task:'';
  $('#u-subj').innerHTML=chipsHTML('usubj',st.subj!=='all'?st.subj:subjects()[0].id);
  $('#u-title').value='';$('#u-note').value='';$('#u-prog').hidden=true;upSubjVis();$('#dU').showModal()}
