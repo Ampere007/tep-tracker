@@ -197,6 +197,8 @@ ul.wl{list-style:none;margin:0;padding:6px}
 .wnone div{flex:1 1 240px}
 .wnone h3{font-size:20px;margin-bottom:4px}
 .wnone p{margin:0;color:var(--mute)}
+.wno{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:99px;border:1px dashed var(--line);color:var(--mute);font-size:13px;white-space:nowrap}
+.wbtn svg{width:16px;height:16px}
 .wbtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;border:2px solid var(--edge);background:var(--hl);color:var(--hli);font:600 14px var(--fh);white-space:nowrap}
 .sec2{margin-top:44px}
 /* viewer */
@@ -734,7 +736,7 @@ function itemHTML(t,now){
  <button class="topen" data-a="open" data-id="${esc(t.id)}" data-sc="${t.scope}" aria-label="เปิดงาน ${esc(t.title)}"><div class="tt">${t.imp?'<span class="imp">สำคัญ</span>':''}${esc(t.title)}</div>
  <div class="meta"><span class="sn" style="--c:${s.color}">${esc(s.name)}</span><span>${esc(t.type)}</span>${d?`<span>ส่ง ${fmtDue(d)}</span>`:''}${t.scope==='me'&&st.cloud?'<span class="tag">เฉพาะฉัน</span>':''}</div>
  ${t.note?`<p class="note">${esc(t.note)}</p>`:''}</button>
- <div class="side">${WT[t.id]?`<button class="wbtn" data-a="viewTask" data-id="${esc(t.id)}">วาร์ป ${WT[t.id].reduce((n,w)=>n+w.imgs.length,0)} รูป</button>`:''}${d&&!t.done?`<span class="due ${b}">${rel(d,now)}</span>`:''}<span class="acts">
+ <div class="side">${WT[t.id]?`<button class="wbtn" data-a="viewTask" data-id="${esc(t.id)}" title="กดเพื่อดูวาร์ป">${I.cam}มีวาร์ป ${WT[t.id].reduce((n,w)=>n+w.imgs.length,0)} รูป</button>`:st.cloud?'<span class="wno">ยังไม่มีวาร์ป</span>':''}${d&&!t.done?`<span class="due ${b}">${rel(d,now)}</span>`:''}<span class="acts">
  ${st.cloud?`<button class="ib" data-a="upFor" data-id="${esc(t.id)}" data-sc="${t.scope}" title="อัปโหลดวาร์ป" aria-label="อัปโหลดรูปงานนี้">${I.cam}</button>`:''}
  ${t.url?`<a class="ib" href="${esc(t.url)}" target="_blank" rel="noopener" title="เปิดลิงก์งาน" aria-label="เปิดลิงก์งาน">${I.out}</a>`:''}
  ${d&&!t.done?`<a class="ib" href="${esc(gcal(t))}" target="_blank" rel="noopener" title="ลง Google Calendar" aria-label="ลง Google Calendar">${I.cal}</a>`:''}
