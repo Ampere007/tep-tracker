@@ -302,6 +302,7 @@ ul.wl{list-style:none;margin:0;padding:6px}
 .tc .note2{font-size:14px;opacity:.65}
 .tools>.wrap>p.fine{margin:24px 0 0;font-size:14px;opacity:.6}
 .tools>.wrap>p.credit{margin:14px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);font:500 14px var(--fh);letter-spacing:.02em;opacity:.85}
+.credit #visits{margin-left:10px;padding-left:10px;border-left:1px solid color-mix(in srgb,currentColor 30%,transparent);font-weight:500}
 .credit b{font-weight:700;box-shadow:inset 0 -.45em 0 color-mix(in srgb,var(--hl) 55%,transparent)}
 
 /* dialogs */
@@ -437,7 +438,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
       <div class="tc"><h3>สรุปงานส่งกลุ่มไลน์</h3><p>คัดลอกรายการงานที่ยังไม่ส่งพร้อมวันส่ง เพื่อวางในกลุ่มห้องหรือโน้ตในมือถือ</p><button id="bSum">คัดลอกสรุปงาน</button></div>
     </div>
     <p class="fine" id="fine"></p>
-    <p class="credit">ตามงาน TEP · made by <b>Ampere</b></p>
+    <p class="credit">ตามงาน TEP · made by <b>Ampere</b><span id="visits" hidden></span></p>
   </div>
 </section>
 
@@ -1203,12 +1204,20 @@ async function loadAll(){if(loading)return loading;
   loading=null;setSync();render();firstSummary();checkDue()})();return loading}
 const pend={};
 function reload(t){clearTimeout(pend[t]);pend[t]=setTimeout(()=>loadTable(t).then(()=>{st.slow=false;setSync();render()}).catch(()=>{}),250)}
+/* visit counter: an anonymous random id per browser, no personal data */
+async function countVisit(){try{
+ let id=localStorage.getItem('tep-dev');if(!id||!/^[A-Za-z0-9_-]{8,40}$/.test(id)){id=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'');localStorage.setItem('tep-dev',id)}
+ const today=dkey(new Date());if(localStorage.getItem('tep-dev-day')!==today){const r=await sb.rpc('log_visit',{d:id});if(!r.error)localStorage.setItem('tep-dev-day',today)}
+ const r=await sb.rpc('visit_stats');if(r.error||!r.data)return;const v=typeof r.data==='string'?JSON.parse(r.data):r.data;
+ const n=x=>Number(x||0).toLocaleString('th-TH');const el=$('#visits');
+ el.textContent='👀 คนใช้แล้ว '+n(v.total)+' คน · วันนี้ '+n(v.today)+' คน';el.title='นับจากเบราว์เซอร์ที่ไม่ซ้ำกัน · 7 วันล่าสุด '+n(v.week)+' คน';el.hidden=false}catch(e){}}
 async function initCloud(){
  if(!CFG.url||!CFG.key||!window.supabase||!/^https:\/\//.test(CFG.url)){authUI();return}
  try{sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'tep-auth'}})}catch(e){authUI();return}
  st.cloud=true;authUI();setSync();
  try{const{data}=await sb.auth.getSession();setAuth(data&&data.session)}catch(e){}
  sb.auth.onAuthStateChange((_ev,s)=>setAuth(s));
+ countVisit();
  const tm=setTimeout(()=>{if(!st.loaded.all){st.slow=true;setSync()}},10000);
  await loadAll();clearTimeout(tm);
  try{sb.channel('tep-live').on('postgres_changes',{event:'*',schema:'public'},p=>{if(['tasks','links','warps','settings'].includes(p.table))reload(p.table)}).subscribe()}catch(e){}

@@ -138,3 +138,32 @@ begin
     end;
   end loop;
 end $$;
+
+-- 5) นับคนเข้าเว็บ (เก็บแค่รหัสสุ่มของแต่ละเบราว์เซอร์ ไม่มีข้อมูลส่วนตัว)
+create table if not exists public.visits (
+  device text not null,
+  day    date not null default ((now() at time zone 'Asia/Bangkok')::date),
+  primary key (device, day)
+);
+alter table public.visits enable row level security;
+revoke all on public.visits from anon, authenticated;
+
+create or replace function public.log_visit(d text) returns void
+language sql security definer set search_path = public
+as $$
+  insert into public.visits (device) select d where d ~ '^[A-Za-z0-9_-]{8,40}$'
+  on conflict do nothing
+$$;
+
+create or replace function public.visit_stats() returns json
+language sql stable security definer set search_path = public
+as $$
+  select json_build_object(
+    'total', (select count(distinct device) from public.visits),
+    'today', (select count(*) from public.visits where day = (now() at time zone 'Asia/Bangkok')::date),
+    'week',  (select count(distinct device) from public.visits where day > (now() at time zone 'Asia/Bangkok')::date - 7)
+  )
+$$;
+
+grant execute on function public.log_visit(text) to anon, authenticated;
+grant execute on function public.visit_stats() to anon, authenticated;
