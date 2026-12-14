@@ -534,7 +534,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
   <form id="fU" autocomplete="off">
     <div class="dh"><h2 id="dU-h">อัปโหลดวาร์ป</h2><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
     <label class="drop" id="u-drop"><input type="file" id="u-file" class="vh" accept="image/*" multiple>
-      <span>แตะเพื่อเลือกรูป หรือถ่ายรูปงาน</span><small>ลากไฟล์มาวาง หรือวางรูปจากคลิปบอร์ดก็ได้ สูงสุด 30 รูป</small></label>
+      <span>แตะเพื่อเลือกรูป หรือถ่ายรูปงาน</span><small>ลากไฟล์มาวาง หรือวางรูปจากคลิปบอร์ดก็ได้ สูงสุด 500 รูป</small></label>
     <div class="thumbs" id="u-thumbs"></div>
     <label class="field">เป็นเฉลยของงานไหน <small style="color:var(--mute);font-weight:400">(เลือกไว้ เพื่อนกดที่งานแล้วจะเจอรูปนี้)</small><select id="u-task"></select></label>
     <fieldset id="u-subj-f"><legend>วิชา</legend><div class="chips" id="u-subj"></div></fieldset>
@@ -653,7 +653,7 @@ function cleanTask(o){if(!o||typeof o!=='object')return null;
  return{title:str(o.title,140)||'(ไม่มีชื่อ)',subj:str(o.subj,40),type:str(o.type,20)||'การบ้าน',due:/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(due)?due:'',imp:!!o.imp,url:okUrl(o.url)?o.url:'',note:str(o.note,1000),ts:+o.ts||0,done:!!o.done,doneAt:+o.doneAt||0}}
 function cleanLink(o){if(!o||typeof o!=='object'||!okUrl(o.url))return null;return{subj:str(o.subj,40),label:str(o.label,60),url:o.url,ts:+o.ts||0}}
 function cleanWarp(o){if(!o||typeof o!=='object'||!Array.isArray(o.imgs))return null;
- const imgs=o.imgs.filter(x=>typeof x==='string'&&/^w\/[A-Za-z0-9_-]{4,80}\.(jpg|png|webp|gif)$/.test(x)).slice(0,30);if(!imgs.length)return null;
+ const imgs=o.imgs.filter(x=>typeof x==='string'&&/^w\/[A-Za-z0-9_-]{4,80}\.(jpg|png|webp|gif)$/.test(x)).slice(0,500);if(!imgs.length)return null;
  return{subj:str(o.subj,40),task:str(o.task,60),title:str(o.title,80),note:str(o.note,500),imgs,ts:+o.ts||0}}
 function cleanSubj(list){if(!Array.isArray(list))return null;
  const out=list.filter(s=>s&&typeof s==='object').slice(0,12).map((s,i)=>({id:str(s.id,40).replace(/[^\w-]/g,'')||'s'+i,name:str(s.name,40)||'วิชา',sym:str(s.sym,3)||'?',color:okColor(s.color)?s.color:'#5b6170',teacher:str(s.teacher,60)}));
@@ -1035,10 +1035,10 @@ document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'){
 
 /* upload */
 let upFiles=[],upBusy=false;
-function upThumbs(){$('#u-thumbs').innerHTML=upFiles.map((f,i)=>`<div class="th"><img src="${f.url}" alt=""><button type="button" data-rmf="${i}" aria-label="เอารูปนี้ออก">${I.x}</button></div>`).join('');
+function upThumbs(){$('#u-thumbs').innerHTML=upFiles.map((f,i)=>`<div class="th"><img src="${f.url}" alt="" loading="lazy" decoding="async"><button type="button" data-rmf="${i}" aria-label="เอารูปนี้ออก">${I.x}</button></div>`).join('');
  $('#u-go').textContent=upFiles.length?'อัปโหลด '+upFiles.length+' รูป':'อัปโหลด'}
 function addFiles(list){let skip=0;for(const f of list){if(!f||!/^image\//.test(f.type||'')&&!/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name||'')){skip++;continue}
-  if(upFiles.length>=30){toast('ได้สูงสุด 30 รูปต่อครั้ง');break}upFiles.push({file:f,url:URL.createObjectURL(f)})}
+  if(upFiles.length>=500){toast('ได้สูงสุด 500 รูปต่อครั้ง');break}upFiles.push({file:f,url:URL.createObjectURL(f)})}
  if(skip)toast('ข้ามไฟล์ที่ไม่ใช่รูป '+skip+' ไฟล์');upThumbs()}
 function clearUp(){upFiles.forEach(f=>URL.revokeObjectURL(f.url));upFiles=[];upThumbs()}
 function upSubjVis(){const tid=$('#u-task').value;$('#u-subj-f').hidden=!!tid;const t=tid&&allTasks().find(x=>x.id===tid);$('#u-title').placeholder=t?t.title:'เช่น แบบฝึกหัด 2.3 ครบทุกข้อ'}
@@ -1064,14 +1064,20 @@ async function shrink(file){let bmp=null;try{bmp=await createImageBitmap(file)}c
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(bmp,0,0,w,h);if(bmp.close)bmp.close();
  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));if(!b)throw{code:'decode'};
  return k===1&&/^image\/(jpeg|png|webp)$/.test(file.type)&&file.size<=b.size?file:b}
-async function upOne(b,base){const type=/^image\/(png|jpeg|webp|gif)$/.test(b.type)?b.type:'image/jpeg';
- const path=base+'.'+({'image/png':'png','image/webp':'webp','image/gif':'gif'}[type]||'jpg');
+const upType=b=>/^image\/(png|jpeg|webp|gif)$/.test(b.type)?b.type:'image/jpeg';
+const upPath=(b,base)=>base+'.'+({'image/png':'png','image/webp':'webp','image/gif':'gif'}[upType(b)]||'jpg');
+async function upOne(b,base){const type=upType(b),path=upPath(b,base);
  const r=await sb.storage.from(BUCKET).upload(path,b,{contentType:type,upsert:false,cacheControl:'31536000'});
  if(r.error)throw r.error;return path}
 const upMsg=e=>{const m=(e&&e.message)||'',c=e&&e.code;return c==='decode'?'เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่เป็น JPG':isAuthErr(e)?'ต้องเข้าโหมดโพสต์ด้วยรหัสห้องก่อน':/size|large/i.test(m)?'รูปใหญ่เกินไป':/mime|type/i.test(m)?'ไฟล์ชนิดนี้อัปโหลดไม่ได้':/quota|storage/i.test(m)?'พื้นที่เก็บรูปเต็มแล้ว ลองลบวาร์ปเก่าบ้าง':'อัปโหลดไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'};
 $('#fU').addEventListener('submit',async e=>{e.preventDefault();if(upBusy)return;if(!upFiles.length){toast('เลือกรูปก่อนนะ');return}
  upBusy=true;const go=$('#u-go'),prog=$('#u-prog');go.disabled=true;prog.hidden=false;const ids=[],wid=newId();
- try{for(let i=0;i<upFiles.length;i++){prog.textContent='กำลังอัปโหลดรูป '+(i+1)+'/'+upFiles.length+'…';ids.push(await upOne(await shrink(upFiles[i].file),'w/'+wid+'-'+i))}
+ try{const N=upFiles.length,out=new Array(N);let next=0,done=0;prog.textContent='กำลังอัปโหลดรูป 0/'+N+'…';
+  const dup=e=>!!e&&(String(e.statusCode||e.status||'')==='409'||/exists|duplicate/i.test(e.message||''));
+  const one=async i=>{const base='w/'+wid+'-'+i,bl=await shrink(upFiles[i].file);
+   for(let k=0;;k++){try{return await upOne(bl,base)}catch(e){if(k>0&&dup(e))return upPath(bl,base);if(k>=2||e&&e.code==='decode'||isAuthErr(e))throw e;await new Promise(r=>setTimeout(r,800*(k+1)))}}};
+  const worker=async()=>{while(next<N){const i=next++;out[i]=await one(i);ids.push(out[i]);done++;prog.textContent='กำลังอัปโหลดรูป '+done+'/'+N+'…'}};
+  await Promise.all(Array.from({length:Math.min(4,N)},worker));ids.length=0;ids.push(...out);
   prog.textContent='กำลังบันทึก…';
   const tid=$('#u-task').value,t=tid&&allTasks().find(x=>x.id===tid);
   const doc={subj:t?t.subj:(($('input[name=usubj]:checked')||{}).value||subjects()[0].id),task:tid||'',title:($('#u-title').value.trim()||(t?t.title:'')).slice(0,80),note:$('#u-note').value.trim().slice(0,500),imgs:ids,ts:Date.now()};

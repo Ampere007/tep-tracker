@@ -37,9 +37,9 @@ create table if not exists public.settings (
   value jsonb not null
 );
 
--- จำกัดวาร์ปละ 1–30 รูป
+-- จำกัดวาร์ปละ 1–500 รูป
 alter table public.warps drop constraint if exists warps_imgs_check;
-alter table public.warps add constraint warps_imgs_check check (cardinality(imgs) between 1 and 30);
+alter table public.warps add constraint warps_imgs_check check (cardinality(imgs) between 1 and 500);
 
 -- บัญชีที่โพสต์ได้ (บัญชีห้องที่สร้างใน Authentication)
 create table if not exists public.editors (email text primary key);
