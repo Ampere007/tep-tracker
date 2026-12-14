@@ -118,14 +118,14 @@ begin
     execute format('drop policy if exists "admin delete" on public.%I', t);
     execute format('create policy "editors insert" on public.%I for insert to authenticated with check (public.is_editor())', t);
     execute format('create policy "editors update" on public.%I for update to authenticated using (public.is_editor()) with check (public.is_editor())', t);
-    execute format('create policy "admin delete" on public.%I for delete to authenticated using (public.is_admin())', t);
+    execute format('create policy "admin delete" on public.%I for delete to authenticated using (public.is_editor())', t);
   end loop;
 end $$;
 
 drop policy if exists "warps editors delete" on storage.objects;
 drop policy if exists "warps admin delete" on storage.objects;
 create policy "warps admin delete" on storage.objects for delete to authenticated
-  using (bucket_id = 'warps' and public.is_admin());
+  using (bucket_id = 'warps' and public.is_editor());
 
 -- 4) อัปเดตสด: เพื่อนเห็นงานและวาร์ปใหม่ทันทีโดยไม่ต้องรีโหลด
 do $$

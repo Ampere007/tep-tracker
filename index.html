@@ -860,7 +860,7 @@ $('#fT').addEventListener('submit',async e=>{e.preventDefault();
  else gate(async()=>{const scope=st.canShare&&($('input[name=tscope]:checked')||{}).value!=='me'?'cls':'me';const bd={...data,ts:Date.now()};if(scope==='me'){bd.done=false;bd.doneAt=0}
   if(await put(scope,'tasks',newId(),bd))toast('เพิ่มงานแล้ว')},'ใส่รหัสห้องเพื่อโพสต์งานนี้ให้ทุกคนในห้องเห็น')});
 function delTask(t){const bd=body(t);const go=()=>del(t.scope,'tasks',t.id).then(ok=>ok&&toast('ลบงานแล้ว',()=>put(t.scope,'tasks',t.id,bd)));
- if(t.scope==='me')go();else gateAdmin(go,'ใส่รหัสแอดมินเพื่อลบงาน “'+t.title.slice(0,40)+'”')}
+ if(t.scope==='me')go();else gateAdmin(go,'ใส่รหัสห้องเพื่อลบงาน “'+t.title.slice(0,40)+'”')}
 $('#t-del').onclick=()=>{const t=editing;if(!t)return;$('#dT').close();delTask(t)};
 
 /* link dialog */
@@ -883,7 +883,7 @@ $('#fL').addEventListener('submit',async e=>{e.preventDefault();
  $('#dL').close();
  if(editingL){const l=editingL;if(await put(l.scope,'links',l.id,{...data,ts:l.ts||Date.now()}))toast('บันทึกลิงก์แล้ว')}
  else gate(async()=>{const scope=st.canShare&&($('input[name=lscope]:checked')||{}).value!=='me'?'cls':'me';if(await put(scope,'links',newId(),{...data,ts:Date.now()}))toast('เพิ่มลิงก์แล้ว')},'ใส่รหัสห้องเพื่อโพสต์ลิงก์นี้ให้ทุกคนในห้องเห็น')});
-$('#l-del').onclick=()=>{const l=editingL;if(!l)return;$('#dL').close();const bd={subj:l.subj,label:l.label,url:l.url,ts:l.ts};const go=()=>del(l.scope,'links',l.id).then(ok=>ok&&toast('ลบลิงก์แล้ว',()=>put(l.scope,'links',l.id,bd)));if(l.scope==='me')go();else gateAdmin(go,'ใส่รหัสแอดมินเพื่อลบลิงก์นี้')};
+$('#l-del').onclick=()=>{const l=editingL;if(!l)return;$('#dL').close();const bd={subj:l.subj,label:l.label,url:l.url,ts:l.ts};const go=()=>del(l.scope,'links',l.id).then(ok=>ok&&toast('ลบลิงก์แล้ว',()=>put(l.scope,'links',l.id,bd)));if(l.scope==='me')go();else gateAdmin(go,'ใส่รหัสห้องเพื่อลบลิงก์นี้')};
 
 /* subjects dialog */
 function srow(s){return`<div class="srow" data-id="${esc(s.id)}"><input type="color" value="${s.color}" aria-label="สีวิชา"><input class="ssym" maxlength="3" value="${esc(s.sym)}" aria-label="ตัวย่อ"><input class="snm" maxlength="40" value="${esc(s.name)}" aria-label="ชื่อวิชา"><input class="stc" maxlength="60" value="${esc(s.teacher)}" placeholder="ครูผู้สอน" aria-label="ครูผู้สอน"><button type="button" class="ib" data-rm aria-label="ลบวิชา">${I.trash}</button></div>`}
@@ -925,7 +925,7 @@ $('#dV').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault
 $('#v-del').onclick=async()=>{const x=vList[vIdx];if(!x)return;const del=$('#v-del');
  if(!vArmed){vArmed=true;del.textContent='กดอีกครั้งเพื่อลบถาวร';return}
  const w=x.w;$('#dV').close();
- gateAdmin(async()=>{if(await del_('cls','warps',w.id)){try{await sb.storage.from(BUCKET).remove(w.imgs)}catch(e){}toast('ลบวาร์ปแล้ว')}},'ใส่รหัสแอดมินเพื่อลบวาร์ปนี้')};
+ gateAdmin(async()=>{if(await del_('cls','warps',w.id)){try{await sb.storage.from(BUCKET).remove(w.imgs)}catch(e){}toast('ลบวาร์ปแล้ว')}},'ใส่รหัสห้องเพื่อลบวาร์ปนี้')};
 const del_=(...a)=>del(...a);
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'){const p=t.closest('.ph,.slide');if(p)p.classList.add('broken')}},true);
 
@@ -1028,16 +1028,16 @@ function authUI(){const b=$('#bAuth');b.hidden=!st.cloud;b.textContent=st.isAdmi
 const AUTH_MSG=$('#a-msg').textContent;let pendingPost=null,authMode='post';
 const ADMIN_EMAIL=String(CFG.admin||'tep-admin@example.com');
 function gate(fn,msg){if(!st.cloud||st.canShare)return fn();pendingPost=fn;openAuth(msg)}
-function gateAdmin(fn,msg){if(!st.cloud||st.isAdmin)return fn();pendingPost=fn;openAuth(msg,'admin')}
-$('#dA').addEventListener('close',()=>{if(pendingPost){pendingPost=null;toast(authMode==='admin'?'ยังไม่ได้ลบ ต้องใส่รหัสแอดมินก่อน':'ยังไม่ได้โพสต์ ต้องใส่รหัสห้องก่อน')}});
+function gateAdmin(fn,msg){if(!st.cloud||st.canShare)return fn();pendingPost=fn;openAuth(msg,'admin')}
+$('#dA').addEventListener('close',()=>{if(pendingPost){pendingPost=null;toast(authMode==='admin'?'ยังไม่ได้ลบ ต้องใส่รหัสห้องก่อน':'ยังไม่ได้โพสต์ ต้องใส่รหัสห้องก่อน')}});
 function openAuth(msg,mode){authMode=mode==='admin'?'admin':'post';const adm=authMode==='admin';
- $('#dA-h').textContent=adm?'ยืนยันการลบ':'โหมดโพสต์';$('#a-lbl').textContent=adm?'รหัสแอดมิน':'รหัสห้อง';
+ $('#dA-h').textContent=adm?'ยืนยันการลบ':'โหมดโพสต์';$('#a-lbl').textContent='รหัสห้อง';
  $('#a-msg').textContent=typeof msg==='string'?msg:AUTH_MSG;$('#a-go').textContent=adm?'ลบเลย':typeof msg==='string'?'โพสต์เลย':'เข้าโหมดโพสต์';$('#a-go').classList.toggle('danger',adm);
  $('#a-pw').value='';$('#a-err').hidden=true;$('#dA').showModal();setTimeout(()=>$('#a-pw').focus(),40)}
 $('#bAuth').onclick=async()=>{if(!st.canShare){openAuth();return}const was=st.isAdmin;try{await sb.auth.signOut()}catch(e){}setAuth(null);toast(was?'ออกจากโหมดแอดมินแล้ว':'ออกจากโหมดโพสต์แล้ว')};
 $('#fA').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#a-pw').value;if(!pw)return;const go=$('#a-go'),er=$('#a-err');go.disabled=true;er.hidden=true;const adm=authMode==='admin';
- try{const r=await sb.auth.signInWithPassword({email:adm?ADMIN_EMAIL:CFG.email,password:pw});if(r.error)throw r.error;setAuth(r.data.session);const fn=pendingPost;pendingPost=null;$('#dA').close();if(fn)fn();else toast('เข้าโหมดโพสต์แล้ว เพิ่มงานและอัปโหลดวาร์ปให้ห้องได้เลย')}
- catch(err){er.hidden=false;er.textContent=/invalid|credentials/i.test((err&&err.message)||'')?(adm?'รหัสแอดมินไม่ถูกต้อง':'รหัสห้องไม่ถูกต้อง'):'เข้าไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'}
+ try{const r=await sb.auth.signInWithPassword({email:CFG.email,password:pw});if(r.error)throw r.error;setAuth(r.data.session);const fn=pendingPost;pendingPost=null;$('#dA').close();if(fn)fn();else toast('เข้าโหมดโพสต์แล้ว เพิ่มงานและอัปโหลดวาร์ปให้ห้องได้เลย')}
+ catch(err){er.hidden=false;er.textContent=/invalid|credentials/i.test((err&&err.message)||'')?'รหัสห้องไม่ถูกต้อง':'เข้าไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'}
  finally{go.disabled=false}});
 function setAuth(s){const em=(s&&s.user&&s.user.email||'').toLowerCase();const adm=!!em&&em===ADMIN_EMAIL.toLowerCase();const ok=adm||(!!em&&em===String(CFG.email||'').toLowerCase());
  if(ok!==st.canShare||adm!==!!st.isAdmin){st.canShare=ok;st.isAdmin=adm;setSync();render()}authUI()}
