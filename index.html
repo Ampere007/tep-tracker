@@ -219,8 +219,10 @@ ul.wl{list-style:none;margin:0;padding:6px}
 #v-n{font:600 14px var(--fh);opacity:.8;white-space:nowrap}
 .viewer .ib{color:#fff}.viewer .ib:hover{background:rgba(255,255,255,.12)}
 .strip{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0;scrollbar-width:none}
-.slide{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;min-width:0}
-.slide img{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:100%;border-radius:6px;background:#fff}
+.slide{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;min-width:0;container-type:size;overflow:hidden}
+.slide img{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:100%;border-radius:6px;background:#fff;transition:transform .25s}
+.slide img.rs{max-width:100cqh;max-height:calc(100cqw - 16px)}
+@media(prefers-reduced-motion:reduce){.slide img{transition:none}}
 .vbot{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px}
 .viewer .ghost{background:transparent;color:#fff;border-color:#3a3f4a;text-decoration:none}
 .viewer .ghost:hover{border-color:#fff}
@@ -548,7 +550,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
 <dialog id="dV" class="viewer" aria-labelledby="v-h">
   <div class="vtop"><div><p id="v-sub"></p><h2 id="v-h"></h2></div><span id="v-n"></span><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
   <div class="strip" id="v-strip" tabindex="0" aria-label="รูปงาน"></div>
-  <div class="vbot"><button type="button" class="ghost" id="v-prev">ก่อนหน้า</button><a class="ghost" id="v-open" target="_blank" rel="noopener">เปิดรูปเต็ม</a><button type="button" class="ghost" id="v-next">ถัดไป</button><button type="button" class="ghost" id="v-task" hidden>📌 เปิดงานนี้</button><button type="button" class="ghost danger" id="v-del" hidden>ลบวาร์ปนี้</button></div>
+  <div class="vbot"><button type="button" class="ghost" id="v-prev">ก่อนหน้า</button><a class="ghost" id="v-open" target="_blank" rel="noopener">เปิดรูปเต็ม</a><button type="button" class="ghost" id="v-next">ถัดไป</button><button type="button" class="ghost" id="v-rl" title="หมุนซ้าย (กด L)" aria-label="หมุนรูปทวนเข็ม">↺ หมุน</button><button type="button" class="ghost" id="v-rr" title="หมุนขวา (กด R)" aria-label="หมุนรูปตามเข็ม">หมุน ↻</button><button type="button" class="ghost" id="v-task" hidden>📌 เปิดงานนี้</button><button type="button" class="ghost danger" id="v-del" hidden>ลบวาร์ปนี้</button></div>
   <p id="v-note"></p>
 </dialog>
 
@@ -1014,7 +1016,7 @@ let vList=[],vIdx=0,vArmed=false;
 const strip=$('#v-strip');
 function openViewer(ws,start){vList=[];ws.forEach(w=>w.imgs.forEach((id,i)=>vList.push({w,id,i})));if(!vList.length)return;vIdx=Math.max(0,Math.min(vList.length-1,start|0));vArmed=false;
  strip.innerHTML=vList.map((x,k)=>`<div class="slide"><img src="${blob(esc(x.id))}" alt="รูปที่ ${k+1}"${k>1?' loading="lazy"':''}></div>`).join('');
- $('#dV').showModal();strip.scrollLeft=vIdx*strip.clientWidth;vShow();strip.focus()}
+ $('#dV').showModal();vList.forEach((x,k)=>applyRot(k));strip.scrollLeft=vIdx*strip.clientWidth;vShow();strip.focus()}
 function vShow(){const x=vList[vIdx];if(!x)return;const w=x.w,s=subjOf(w.subj),t=allTasks().find(z=>z.id===w.task);
  $('#v-sub').textContent=s.name+' · '+ago(w.ts);$('#v-h').textContent=w.title||(t&&t.title)||'งานที่เสร็จแล้ว';
  $('#v-n').textContent=(vIdx+1)+' / '+vList.length;$('#v-note').textContent=w.note||'';$('#v-open').href=blob(x.id);
@@ -1024,8 +1026,15 @@ function vShow(){const x=vList[vIdx];if(!x)return;const w=x.w,s=subjOf(w.subj),t
 function vGo(k){k=Math.max(0,Math.min(vList.length-1,k));strip.scrollTo({left:k*strip.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});vIdx=k;vShow()}
 let vst;strip.addEventListener('scroll',()=>{clearTimeout(vst);vst=setTimeout(()=>{const k=Math.round(strip.scrollLeft/Math.max(1,strip.clientWidth));if(k!==vIdx){vIdx=k;vShow()}},80)});
 $('#v-task').onclick=()=>{const t=allTasks().find(x=>x.id===$('#v-task').dataset.id);$('#dV').close();if(t)openDetail(t)};
+const ROT_KEY='tep-rot';let ROT={};try{ROT=JSON.parse(localStorage.getItem(ROT_KEY)||'{}')||{}}catch(e){ROT={}}
+function applyRot(k){const x=vList[k],im=strip.children[k]&&strip.children[k].querySelector('img');if(!x||!im)return;const d=ROT[x.id]||0;
+ im.style.transform=d?'rotate('+d+'deg)':'';im.classList.toggle('rs',((d/90)%2+2)%2===1)}
+function rotate(dir){const x=vList[vIdx];if(!x)return;let d=(ROT[x.id]||0)+dir*90;ROT[x.id]=d;
+ const keys=Object.keys(ROT);if(keys.length>2000)delete ROT[keys[0]];
+ try{localStorage.setItem(ROT_KEY,JSON.stringify(ROT))}catch(e){}applyRot(vIdx)}
+$('#v-rr').onclick=()=>rotate(1);$('#v-rl').onclick=()=>rotate(-1);
 $('#v-prev').onclick=()=>vGo(vIdx-1);$('#v-next').onclick=()=>vGo(vIdx+1);
-$('#dV').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();vGo(vIdx-1)}else if(e.key==='ArrowRight'){e.preventDefault();vGo(vIdx+1)}});
+$('#dV').addEventListener('keydown',e=>{if(e.key==='r'||e.key==='R'){e.preventDefault();rotate(1)}else if(e.key==='l'||e.key==='L'){e.preventDefault();rotate(-1)}else if(e.key==='ArrowLeft'){e.preventDefault();vGo(vIdx-1)}else if(e.key==='ArrowRight'){e.preventDefault();vGo(vIdx+1)}});
 $('#v-del').onclick=async()=>{const x=vList[vIdx];if(!x)return;const del=$('#v-del');
  if(!vArmed){vArmed=true;del.textContent='กดอีกครั้งเพื่อลบถาวร';return}
  const w=x.w;$('#dV').close();
