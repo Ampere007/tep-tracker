@@ -260,6 +260,8 @@ ul.wl{list-style:none;margin:0;padding:6px}
 .wpick img{width:100%;aspect-ratio:1;object-fit:cover;object-position:top;display:block;background:var(--soft)}
 .wpick span{padding:6px 8px;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
 .wpick small{display:block;color:var(--mute);font-size:11px}
+.th.broken img{visibility:hidden}
+.th.broken::after{content:attr(data-ext) "\A แปลงตอนอัป";white-space:pre;position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:600 12px/1.3 var(--fh);color:var(--mute)}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
 .thumbs:empty{display:none}
 .th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft)}
@@ -539,8 +541,8 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
 <dialog id="dU" aria-labelledby="dU-h">
   <form id="fU" autocomplete="off">
     <div class="dh"><h2 id="dU-h">อัปโหลดวาร์ป</h2><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
-    <label class="drop" id="u-drop"><input type="file" id="u-file" class="vh" accept="image/*" multiple>
-      <span>แตะเพื่อเลือกรูป หรือถ่ายรูปงาน</span><small>ลากไฟล์มาวาง หรือวางรูปจากคลิปบอร์ดก็ได้ สูงสุด 500 รูป</small></label>
+    <label class="drop" id="u-drop"><input type="file" id="u-file" class="vh" accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.avif,.svg,.ico,.jfif,.webp" multiple>
+      <span>แตะเพื่อเลือกรูป หรือถ่ายรูปงาน</span><small>ลากไฟล์มาวาง หรือวางรูปจากคลิปบอร์ดก็ได้ สูงสุด 500 รูป · รองรับ JPG PNG HEIC (iPhone) WEBP GIF BMP TIFF AVIF SVG แปลงให้อัตโนมัติ</small></label>
     <div class="thumbs" id="u-thumbs"></div>
     <label class="field">เป็นเฉลยของงานไหน <small style="color:var(--mute);font-weight:400">(เลือกไว้ เพื่อนกดที่งานแล้วจะเจอรูปนี้)</small><select id="u-task"></select></label>
     <fieldset id="u-subj-f"><legend>วิชา</legend><div class="chips" id="u-subj"></div></fieldset>
@@ -1044,13 +1046,13 @@ $('#v-del').onclick=async()=>{const x=vList[vIdx];if(!x)return;const del=$('#v-d
  const w=x.w;$('#dV').close();
  gateAdmin(async()=>{if(await del_('cls','warps',w.id)){try{await sb.storage.from(BUCKET).remove(w.imgs)}catch(e){}toast('ลบวาร์ปแล้ว')}},'ใส่รหัสห้องเพื่อลบวาร์ปนี้')};
 const del_=(...a)=>del(...a);
-document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'){const p=t.closest('.ph,.slide');if(p)p.classList.add('broken')}},true);
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'){const p=t.closest('.ph,.slide,.th');if(p)p.classList.add('broken')}},true);
 
 /* upload */
 let upFiles=[],upBusy=false;
-function upThumbs(){$('#u-thumbs').innerHTML=upFiles.map((f,i)=>`<div class="th"><img src="${f.url}" alt="" loading="lazy" decoding="async"><button type="button" data-rmf="${i}" aria-label="เอารูปนี้ออก">${I.x}</button></div>`).join('');
+function upThumbs(){$('#u-thumbs').innerHTML=upFiles.map((f,i)=>`<div class="th" data-ext="${esc(((f.file.name||'').split('.').pop()||'รูป').slice(0,5).toUpperCase())}"><img src="${f.url}" alt="" loading="lazy" decoding="async"><button type="button" data-rmf="${i}" aria-label="เอารูปนี้ออก">${I.x}</button></div>`).join('');
  $('#u-go').textContent=upFiles.length?'อัปโหลด '+upFiles.length+' รูป':'อัปโหลด'}
-function addFiles(list){let skip=0;for(const f of list){if(!f||!/^image\//.test(f.type||'')&&!/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name||'')){skip++;continue}
+function addFiles(list){let skip=0;for(const f of list){if(!f||!/^image\//.test(f.type||'')&&!/\.(heic|heif|jpe?g|jfif|pjpeg|png|webp|gif|bmp|tiff?|avif|svg|ico|jxl)$/i.test(f.name||'')){skip++;continue}
   if(upFiles.length>=500){toast('ได้สูงสุด 500 รูปต่อครั้ง');break}upFiles.push({file:f,url:URL.createObjectURL(f)})}
  if(skip)toast('ข้ามไฟล์ที่ไม่ใช่รูป '+skip+' ไฟล์');upThumbs()}
 function clearUp(){upFiles.forEach(f=>URL.revokeObjectURL(f.url));upFiles=[];upThumbs()}
@@ -1071,8 +1073,28 @@ const drop=$('#u-drop');
 drop.addEventListener('drop',e=>addFiles([...(e.dataTransfer?.files||[])]));
 document.addEventListener('paste',e=>{if(!$('#dU').open)return;const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}});
 $('#dU').addEventListener('close',()=>{if(!upBusy)clearUp()});
-async function shrink(file){let bmp=null;try{bmp=await createImageBitmap(file)}catch(e){}
- if(!bmp){if(/^image\/(png|jpeg|webp|gif)$/.test(file.type))return file;throw{code:'decode'}}
+const libs={};
+function loadLib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=()=>{delete libs[src];el.remove();no({code:'lib'})};document.head.appendChild(el)}))}
+async function sniff(file){try{const b=new Uint8Array(await file.slice(0,32).arrayBuffer()),t=String.fromCharCode.apply(null,b);
+ if(/ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(t))return'heic';
+ if(b[0]===0x49&&b[1]===0x49&&b[2]===42&&b[3]===0||b[0]===0x4d&&b[1]===0x4d&&b[2]===0&&b[3]===42)return'tiff'}catch(e){}
+ const n=file.name||'',ty=file.type||'';return/\.(heic|heif)$/i.test(n)||/hei[cf]/i.test(ty)?'heic':/\.tiff?$/i.test(n)||/tiff/i.test(ty)?'tiff':''}
+async function viaImg(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();
+ let w=im.naturalWidth,h=im.naturalHeight;if(!w||!h){w=1600;h=1600}
+ if(/svg/i.test(file.type)||/\.svg$/i.test(file.name||'')){const k=1600/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);return c}finally{URL.revokeObjectURL(u)}}
+async function decodeAny(file){
+ try{return await createImageBitmap(file)}catch(e){}
+ const kind=await sniff(file);
+ try{return await viaImg(file)}catch(e){}
+ if(kind==='heic'){await loadLib('vendor/heic2any.min.js');let out;try{out=await window.heic2any({blob:file,toType:'image/jpeg',quality:0.92})}catch(e){throw{code:'decode'}}
+  if(Array.isArray(out))out=out[0];return await createImageBitmap(out)}
+ if(kind==='tiff'){await loadLib('vendor/pako_inflate.min.js');await loadLib('vendor/utif.js');
+  try{const buf=await file.arrayBuffer(),ifds=window.UTIF.decode(buf);const pg=ifds.find(x=>x.width&&x.height)||ifds[0];window.UTIF.decodeImage(buf,pg,ifds);
+   const rgba=window.UTIF.toRGBA8(pg),w=pg.width,h=pg.height;const c=document.createElement('canvas');c.width=w;c.height=h;
+   c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer,rgba.byteOffset,w*h*4),w,h),0,0);return c}catch(e){throw{code:'decode'}}}
+ throw{code:'decode'}}
+async function shrink(file){let bmp=null;try{bmp=await decodeAny(file)}catch(e){if(e&&e.code==='lib')throw e}
+ if(!bmp)throw{code:'decode'}
  const M=2000,k=Math.min(1,M/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(bmp,0,0,w,h);if(bmp.close)bmp.close();
  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));if(!b)throw{code:'decode'};
@@ -1082,19 +1104,20 @@ const upPath=(b,base)=>base+'.'+({'image/png':'png','image/webp':'webp','image/g
 async function upOne(b,base){const type=upType(b),path=upPath(b,base);
  const r=await sb.storage.from(BUCKET).upload(path,b,{contentType:type,upsert:false,cacheControl:'31536000'});
  if(r.error)throw r.error;return path}
-const upMsg=e=>{const m=(e&&e.message)||'',c=e&&e.code;return c==='decode'?'เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่เป็น JPG':isAuthErr(e)?'ต้องเข้าโหมดโพสต์ด้วยรหัสห้องก่อน':/size|large/i.test(m)?'รูปใหญ่เกินไป':/mime|type/i.test(m)?'ไฟล์ชนิดนี้อัปโหลดไม่ได้':/quota|storage/i.test(m)?'พื้นที่เก็บรูปเต็มแล้ว ลองลบวาร์ปเก่าบ้าง':'อัปโหลดไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'};
+const upMsg=e=>{const m=(e&&e.message)||'',c=e&&e.code;return c==='decode'?'มีไฟล์ที่เปิดไม่ได้ (อาจไม่ใช่รูปหรือไฟล์เสีย) ลองเอาไฟล์นั้นออกแล้วอัปใหม่':c==='lib'?'โหลดตัวแปลงไฟล์รูปไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง':isAuthErr(e)?'ต้องเข้าโหมดโพสต์ด้วยรหัสห้องก่อน':/size|large/i.test(m)?'รูปใหญ่เกินไป':/mime|type/i.test(m)?'ไฟล์ชนิดนี้อัปโหลดไม่ได้':/quota|storage/i.test(m)?'พื้นที่เก็บรูปเต็มแล้ว ลองลบวาร์ปเก่าบ้าง':'อัปโหลดไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'};
 $('#fU').addEventListener('submit',async e=>{e.preventDefault();if(upBusy)return;if(!upFiles.length){toast('เลือกรูปก่อนนะ');return}
  upBusy=true;const go=$('#u-go'),prog=$('#u-prog');go.disabled=true;prog.hidden=false;const ids=[],wid=newId();
  try{const N=upFiles.length,out=new Array(N);let next=0,done=0;prog.textContent='กำลังอัปโหลดรูป 0/'+N+'…';
   const dup=e=>!!e&&(String(e.statusCode||e.status||'')==='409'||/exists|duplicate/i.test(e.message||''));
-  const one=async i=>{const base='w/'+wid+'-'+i,bl=await shrink(upFiles[i].file);
+  let skipped=0;
+  const one=async i=>{const base='w/'+wid+'-'+i;let bl;try{bl=await shrink(upFiles[i].file)}catch(e){if(e&&e.code==='decode'){skipped++;return null}throw e}
    for(let k=0;;k++){try{return await upOne(bl,base)}catch(e){if(k>0&&dup(e))return upPath(bl,base);if(k>=2||e&&e.code==='decode'||isAuthErr(e))throw e;await new Promise(r=>setTimeout(r,800*(k+1)))}}};
-  const worker=async()=>{while(next<N){const i=next++;out[i]=await one(i);ids.push(out[i]);done++;prog.textContent='กำลังอัปโหลดรูป '+done+'/'+N+'…'}};
-  await Promise.all(Array.from({length:Math.min(4,N)},worker));ids.length=0;ids.push(...out);
+  const worker=async()=>{while(next<N){const i=next++;out[i]=await one(i);if(out[i])ids.push(out[i]);done++;prog.textContent='กำลังอัปโหลดรูป '+done+'/'+N+'…'}};
+  await Promise.all(Array.from({length:Math.min(4,N)},worker));ids.length=0;ids.push(...out.filter(Boolean));if(!ids.length)throw{code:'decode'};
   prog.textContent='กำลังบันทึก…';
   const tid=$('#u-task').value,t=tid&&allTasks().find(x=>x.id===tid);
   const doc={subj:t?t.subj:(($('input[name=usubj]:checked')||{}).value||subjects()[0].id),task:tid||'',title:($('#u-title').value.trim()||(t?t.title:'')).slice(0,80),note:$('#u-note').value.trim().slice(0,500),imgs:ids,ts:Date.now()};
-  if(await put('cls','warps',wid,doc)){upBusy=false;$('#dU').close();toast('อัปโหลดวาร์ปแล้ว '+ids.length+' รูป');if(st.view!=='warps'&&!dTask)location.hash='warps'}
+  if(await put('cls','warps',wid,doc)){upBusy=false;$('#dU').close();toast('อัปโหลดวาร์ปแล้ว '+ids.length+' รูป'+(skipped?' (ข้าม '+skipped+' ไฟล์ที่เปิดไม่ได้)':''));if(st.view!=='warps'&&!dTask)location.hash='warps'}
   else throw{code:'save'}}
  catch(err){if(ids.length)try{await sb.storage.from(BUCKET).remove(ids)}catch(x){}prog.textContent=err&&err.code==='save'?'บันทึกวาร์ปไม่สำเร็จ ลองอีกครั้ง':upMsg(err)}
  finally{upBusy=false;go.disabled=false}});

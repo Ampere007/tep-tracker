@@ -1,0 +1,5 @@
+Third-party code in this folder (all MIT-compatible):
+- supabase.js     — @supabase/supabase-js, MIT License
+- heic2any.min.js — heic2any 0.0.4 by Alex Corvi, MIT License (https://github.com/alexcorvi/heic2any)
+- utif.js         — UTIF.js (utif2 4.1.0) by Photopea, MIT License (https://github.com/photopea/UTIF.js)
+- pako_inflate.min.js — pako 1.0.11, (MIT AND Zlib) License (https://github.com/nodeca/pako)
