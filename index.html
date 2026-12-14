@@ -79,7 +79,9 @@ h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0}
 .nwarn{margin:0;font-weight:600;color:#9a0016}
 .nempty p{margin:0;max-width:34ch}
 
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-content:stretch}
+.tiles{display:grid;grid-template-columns:repeat(var(--tc,3),minmax(0,1fr));gap:14px;align-content:stretch}
+.tiles .tile.all{grid-column:span var(--as,1)}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles .tile.all{grid-column:span var(--as3,1)}}
 .tile{position:relative;border:2px solid var(--edge);border-radius:12px;background:var(--c);color:#fff;padding:10px 12px 12px;text-align:left;min-height:124px;display:flex;flex-direction:column;box-shadow:4px 4px 0 var(--edge);transition:transform .12s,box-shadow .12s}
 .tile:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--edge)}
 .tile[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:3px}
@@ -602,7 +604,8 @@ const DEF_SUBJ=[
  {id:'chem',name:'เคมี',sym:'Ch',color:'#d9480f',teacher:''},
  {id:'bio',name:'ชีววิทยา',sym:'Bi',color:'#15803d',teacher:''},
  {id:'math',name:'คณิตศาสตร์',sym:'Ma',color:'#d61f4f',teacher:''},
- {id:'eng',name:'ภาษาอังกฤษ',sym:'En',color:'#6d3fd6',teacher:''}
+ {id:'eng',name:'ภาษาอังกฤษ',sym:'En',color:'#6d3fd6',teacher:''},
+ {id:'thai',name:'ภาษาไทย',sym:'Th',color:'#0f766e',teacher:''}
 ];
 const TYPES=['การบ้าน','รายงาน','แล็บ','ควิซ','สอบ','โปรเจกต์','อื่น ๆ'];
 const PRESETS=[['Classroom','https://classroom.google.com/c/…'],['Google Meet','https://meet.google.com/abc-defg-hij'],['Google Drive','https://drive.google.com/drive/folders/…'],['LINE กลุ่ม','https://line.me/R/ti/g/…'],['Zoom','https://zoom.us/j/…'],['ชีทคะแนน','https://docs.google.com/spreadsheets/…'],['สไลด์ / ชีท','https://docs.google.com/…'],['อื่น ๆ','https://']];
@@ -668,7 +671,8 @@ function cleanSubj(list){if(!Array.isArray(list))return null;
  return out.length?out:null}
 
 /* ---------- derived ---------- */
-function subjects(){return(st.canShare?st.cls.subjects:(cleanSubj(local.subjects)||st.cls.subjects))||DEF_SUBJ}
+function subjects(){const l=(st.canShare?st.cls.subjects:(cleanSubj(local.subjects)||st.cls.subjects))||DEF_SUBJ;
+ return l.some(x=>x.id==='thai'||x.name==='ภาษาไทย')||l.length>=12?l:l.concat(DEF_SUBJ.filter(x=>x.id==='thai'))}
 function subjOf(id){return subjects().find(s=>s.id===id)||{id,name:'วิชาอื่น',sym:'··',color:'#5b6170',teacher:''}}
 function allTasks(){const a=[];
  for(const[id,t]of Object.entries(st.cls.tasks)){const c=cleanTask(t);if(!c)continue;const d=st.me.done[id];c.done=!!(d&&d.done);c.doneAt=d?+d.at||0:0;a.push({...c,id,scope:'cls'})}
@@ -716,7 +720,9 @@ function renderTiles(tasks){
   return`<button class="tile${all?' all':''}" style="--c:${all?'var(--ink)':s.color}" data-a="subj" data-s="${esc(s.id)}" data-k="tile-${esc(s.id)}" aria-pressed="${st.subj===s.id}">
   <span class="tn"><span>${open?'ค้าง '+open:'ไม่มีค้าง'}</span><span>${list.length?pct+'%':''}</span></span>
   <span class="ts">${esc(s.sym)}</span><span class="tm">${esc(s.name)}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`};
- $('#tiles').innerHTML=subjects().map(s=>tile(s,tasks.filter(t=>t.subj===s.id))).join('')+tile({id:'all',sym:'All',name:'ทุกวิชา'},tasks,true);
+ const ss=subjects(),cols=ss.length<=5?3:4,rem=ss.length%cols;
+ const tl=$('#tiles');tl.style.setProperty('--tc',cols);tl.style.setProperty('--as',rem?cols-rem:cols);const r3=ss.length%3;tl.style.setProperty('--as3',r3?3-r3:3);
+ tl.innerHTML=ss.map(s=>tile(s,tasks.filter(t=>t.subj===s.id))).join('')+tile({id:'all',sym:'All',name:'ทุกวิชา'},tasks,true);
 }
 function renderNext(tasks,now){
  const list=tasks.filter(t=>!t.done&&(st.subj==='all'||t.subj===st.subj));
