@@ -28,7 +28,7 @@ create table if not exists public.warps (
   task  text not null default '',
   title text not null default '' check (char_length(title) <= 80),
   note  text not null default '' check (char_length(note) <= 500),
-  imgs  text[] not null default '{}' check (cardinality(imgs) between 1 and 12),
+  imgs  text[] not null default '{}',
   ts    bigint not null default 0
 );
 
@@ -36,6 +36,10 @@ create table if not exists public.settings (
   key   text primary key,
   value jsonb not null
 );
+
+-- จำกัดวาร์ปละ 1–30 รูป
+alter table public.warps drop constraint if exists warps_imgs_check;
+alter table public.warps add constraint warps_imgs_check check (cardinality(imgs) between 1 and 30);
 
 -- บัญชีที่โพสต์ได้ (บัญชีห้องที่สร้างใน Authentication)
 create table if not exists public.editors (email text primary key);

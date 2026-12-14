@@ -481,7 +481,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
   <form id="fU" autocomplete="off">
     <div class="dh"><h2 id="dU-h">อัปโหลดวาร์ป</h2><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
     <label class="drop" id="u-drop"><input type="file" id="u-file" class="vh" accept="image/*" multiple>
-      <span>แตะเพื่อเลือกรูป หรือถ่ายรูปงาน</span><small>ลากไฟล์มาวาง หรือวางรูปจากคลิปบอร์ดก็ได้ สูงสุด 10 รูป</small></label>
+      <span>แตะเพื่อเลือกรูป หรือถ่ายรูปงาน</span><small>ลากไฟล์มาวาง หรือวางรูปจากคลิปบอร์ดก็ได้ สูงสุด 30 รูป</small></label>
     <div class="thumbs" id="u-thumbs"></div>
     <label class="field">เป็นวาร์ปของงานไหน<select id="u-task"></select></label>
     <fieldset id="u-subj-f"><legend>วิชา</legend><div class="chips" id="u-subj"></div></fieldset>
@@ -600,7 +600,7 @@ function cleanTask(o){if(!o||typeof o!=='object')return null;
  return{title:str(o.title,140)||'(ไม่มีชื่อ)',subj:str(o.subj,40),type:str(o.type,20)||'การบ้าน',due:/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(due)?due:'',imp:!!o.imp,url:okUrl(o.url)?o.url:'',note:str(o.note,1000),ts:+o.ts||0,done:!!o.done,doneAt:+o.doneAt||0}}
 function cleanLink(o){if(!o||typeof o!=='object'||!okUrl(o.url))return null;return{subj:str(o.subj,40),label:str(o.label,60),url:o.url,ts:+o.ts||0}}
 function cleanWarp(o){if(!o||typeof o!=='object'||!Array.isArray(o.imgs))return null;
- const imgs=o.imgs.filter(x=>typeof x==='string'&&/^w\/[A-Za-z0-9_-]{4,80}\.(jpg|png|webp|gif)$/.test(x)).slice(0,12);if(!imgs.length)return null;
+ const imgs=o.imgs.filter(x=>typeof x==='string'&&/^w\/[A-Za-z0-9_-]{4,80}\.(jpg|png|webp|gif)$/.test(x)).slice(0,30);if(!imgs.length)return null;
  return{subj:str(o.subj,40),task:str(o.task,60),title:str(o.title,80),note:str(o.note,500),imgs,ts:+o.ts||0}}
 function cleanSubj(list){if(!Array.isArray(list))return null;
  const out=list.filter(s=>s&&typeof s==='object').slice(0,12).map((s,i)=>({id:str(s.id,40).replace(/[^\w-]/g,'')||'s'+i,name:str(s.name,40)||'วิชา',sym:str(s.sym,3)||'?',color:okColor(s.color)?s.color:'#5b6170',teacher:str(s.teacher,60)}));
@@ -931,7 +931,7 @@ let upFiles=[],upBusy=false;
 function upThumbs(){$('#u-thumbs').innerHTML=upFiles.map((f,i)=>`<div class="th"><img src="${f.url}" alt=""><button type="button" data-rmf="${i}" aria-label="เอารูปนี้ออก">${I.x}</button></div>`).join('');
  $('#u-go').textContent=upFiles.length?'อัปโหลด '+upFiles.length+' รูป':'อัปโหลด'}
 function addFiles(list){let skip=0;for(const f of list){if(!f||!/^image\//.test(f.type||'')&&!/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name||'')){skip++;continue}
-  if(upFiles.length>=10){toast('ได้สูงสุด 10 รูปต่อครั้ง');break}upFiles.push({file:f,url:URL.createObjectURL(f)})}
+  if(upFiles.length>=30){toast('ได้สูงสุด 30 รูปต่อครั้ง');break}upFiles.push({file:f,url:URL.createObjectURL(f)})}
  if(skip)toast('ข้ามไฟล์ที่ไม่ใช่รูป '+skip+' ไฟล์');upThumbs()}
 function clearUp(){upFiles.forEach(f=>URL.revokeObjectURL(f.url));upFiles=[];upThumbs()}
 function upSubjVis(){const tid=$('#u-task').value;$('#u-subj-f').hidden=!!tid;const t=tid&&allTasks().find(x=>x.id===tid);$('#u-title').placeholder=t?t.title:'เช่น แบบฝึกหัด 2.3 ครบทุกข้อ'}
