@@ -94,6 +94,39 @@ drop policy if exists "warps editors delete" on storage.objects;
 create policy "warps editors delete" on storage.objects for delete to authenticated
   using (bucket_id = 'warps' and public.is_editor());
 
+-- 3.5) แอดมิน: เฉพาะบัญชีนี้ที่ลบโพสต์ได้
+create table if not exists public.admins (email text primary key);
+insert into public.admins (email) values ('tep-admin@example.com') on conflict do nothing;
+insert into public.editors (email) values ('tep-admin@example.com') on conflict do nothing;
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select exists (select 1 from public.admins where email = coalesce(auth.jwt() ->> 'email', ''))
+$$;
+grant execute on function public.is_admin() to anon, authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['tasks', 'links', 'warps', 'settings'] loop
+    execute format('drop policy if exists "editors write" on public.%I', t);
+    execute format('drop policy if exists "editors insert" on public.%I', t);
+    execute format('drop policy if exists "editors update" on public.%I', t);
+    execute format('drop policy if exists "admin delete" on public.%I', t);
+    execute format('create policy "editors insert" on public.%I for insert to authenticated with check (public.is_editor())', t);
+    execute format('create policy "editors update" on public.%I for update to authenticated using (public.is_editor()) with check (public.is_editor())', t);
+    execute format('create policy "admin delete" on public.%I for delete to authenticated using (public.is_admin())', t);
+  end loop;
+end $$;
+
+drop policy if exists "warps editors delete" on storage.objects;
+drop policy if exists "warps admin delete" on storage.objects;
+create policy "warps admin delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'warps' and public.is_admin());
+
 -- 4) อัปเดตสด: เพื่อนเห็นงานและวาร์ปใหม่ทันทีโดยไม่ต้องรีโหลด
 do $$
 declare t text;

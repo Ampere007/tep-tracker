@@ -284,6 +284,7 @@ legend{font-weight:600;font-size:15px;padding:0;margin-bottom:8px}
 .ck input{width:22px;height:22px;accent-color:var(--ink)}
 .df{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding-top:4px}
 .df .danger{margin-right:auto;color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.df #a-go.danger{margin-right:0;background:var(--red);color:#fff;border-color:var(--red)}
 .srow{display:grid;grid-template-columns:48px 64px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
 .srow input{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
 .srow input[type=color]{padding:3px;width:48px;cursor:pointer}
@@ -471,7 +472,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
     <div class="dh"><h2 id="dA-h">โหมดโพสต์</h2><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
     <p id="a-msg" style="margin:0;color:var(--mute)">ใส่รหัสห้องเพื่อเพิ่มงานของห้อง อัปโหลดวาร์ป และแก้ไขลิงก์ ไม่มีรหัสก็ยังดูทุกอย่างได้ตามปกติ</p>
     <input type="text" name="username" autocomplete="username" value="tep-class" hidden>
-    <label class="field">รหัสห้อง<input id="a-pw" type="password" autocomplete="current-password" required></label>
+    <label class="field"><span id="a-lbl">รหัสห้อง</span><input id="a-pw" type="password" autocomplete="current-password" required></label>
     <p class="prog" id="a-err" role="alert" hidden></p>
     <div class="df"><button type="button" class="ghost" data-close>ยกเลิก</button><button class="pri" type="submit" id="a-go">เข้าโหมดโพสต์</button></div>
   </form>
@@ -588,7 +589,7 @@ async function del(layer,coll,id){
 const isAuthErr=e=>!!e&&(e.code==='auth'||e.code==='42501'||/^PGRST30/.test(e.code||'')||e.status===401||e.status===403||e.statusCode==='403'||/row-level security|JWT|not authorized|permission/i.test(e.message||''));
 async function fail(e,layer,coll,id,data){
  if(isAuthErr(e)){
-  if(st.canShare&&e.code!=='auth'){st.canShare=false;authUI();setSync();render()}
+  if(st.canShare&&e.code!=='auth'){st.canShare=false;st.isAdmin=false;authUI();setSync();render()}
   if(data&&['tasks','links','done'].includes(coll)){await put('me',coll,id,data);toast('ยังไม่ได้เข้าโหมดโพสต์ เลยบันทึกเป็นข้อมูลส่วนตัวในเครื่องนี้');return true}
   toast('ต้องเข้าโหมดโพสต์ด้วยรหัสห้องก่อน');return false}
  toast('บันทึกไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง');return false;
@@ -712,7 +713,7 @@ function itemHTML(t,now){
  ${st.cloud?`<button class="ib" data-a="upFor" data-id="${esc(t.id)}" data-sc="${t.scope}" title="อัปโหลดวาร์ป" aria-label="อัปโหลดรูปงานนี้">${I.cam}</button>`:''}
  ${t.url?`<a class="ib" href="${esc(t.url)}" target="_blank" rel="noopener" title="เปิดลิงก์งาน" aria-label="เปิดลิงก์งาน">${I.out}</a>`:''}
  ${d&&!t.done?`<a class="ib" href="${esc(gcal(t))}" target="_blank" rel="noopener" title="ลง Google Calendar" aria-label="ลง Google Calendar">${I.cal}</a>`:''}
- ${ed?`<button class="ib" data-a="edit" data-id="${esc(t.id)}" data-sc="${t.scope}" data-k="e-${esc(t.id)}" title="แก้ไข" aria-label="แก้ไข">${I.edit}</button><button class="ib" data-a="del" data-id="${esc(t.id)}" data-sc="${t.scope}" title="ลบ" aria-label="ลบ">${I.trash}</button>`:''}
+ ${ed?`<button class="ib" data-a="edit" data-id="${esc(t.id)}" data-sc="${t.scope}" data-k="e-${esc(t.id)}" title="แก้ไข" aria-label="แก้ไข">${I.edit}</button>`:''}${ed||st.cloud?`<button class="ib" data-a="del" data-id="${esc(t.id)}" data-sc="${t.scope}" title="ลบ" aria-label="ลบ">${I.trash}</button>`:''}
  </span></div></li>`}
 
 function renderTasks(tasks,now){
@@ -802,7 +803,7 @@ document.addEventListener('click',e=>{
  else if(a==='add')openTask(null,{});
  else if(a==='toggle'){const t=findTask(id,sc);if(t)toggle(t)}
  else if(a==='edit'){const t=findTask(id,sc);if(t)openTask(t)}
- else if(a==='del'){const t=findTask(id,sc);if(t){const bd=body(t);del(t.scope,'tasks',t.id).then(ok=>ok&&toast('ลบงานแล้ว',()=>put(t.scope,'tasks',t.id,bd)))}}
+ else if(a==='del'){const t=findTask(id,sc);if(t)delTask(t)}
  else if(a==='addLink')openLink(null,{subj:b.dataset.s,p:b.dataset.p});
  else if(a==='upload')openUpload({});
  else if(a==='login')openAuth();
@@ -858,7 +859,9 @@ $('#fT').addEventListener('submit',async e=>{e.preventDefault();
  if(editing){const t=editing;if(await put(t.scope,'tasks',t.id,{...body(t),...data}))toast('บันทึกการแก้ไขแล้ว')}
  else gate(async()=>{const scope=st.canShare&&($('input[name=tscope]:checked')||{}).value!=='me'?'cls':'me';const bd={...data,ts:Date.now()};if(scope==='me'){bd.done=false;bd.doneAt=0}
   if(await put(scope,'tasks',newId(),bd))toast('เพิ่มงานแล้ว')},'ใส่รหัสห้องเพื่อโพสต์งานนี้ให้ทุกคนในห้องเห็น')});
-$('#t-del').onclick=()=>{const t=editing;if(!t)return;$('#dT').close();const bd=body(t);del(t.scope,'tasks',t.id).then(ok=>ok&&toast('ลบงานแล้ว',()=>put(t.scope,'tasks',t.id,bd)))};
+function delTask(t){const bd=body(t);const go=()=>del(t.scope,'tasks',t.id).then(ok=>ok&&toast('ลบงานแล้ว',()=>put(t.scope,'tasks',t.id,bd)));
+ if(t.scope==='me')go();else gateAdmin(go,'ใส่รหัสแอดมินเพื่อลบงาน “'+t.title.slice(0,40)+'”')}
+$('#t-del').onclick=()=>{const t=editing;if(!t)return;$('#dT').close();delTask(t)};
 
 /* link dialog */
 let editingL=null;
@@ -880,7 +883,7 @@ $('#fL').addEventListener('submit',async e=>{e.preventDefault();
  $('#dL').close();
  if(editingL){const l=editingL;if(await put(l.scope,'links',l.id,{...data,ts:l.ts||Date.now()}))toast('บันทึกลิงก์แล้ว')}
  else gate(async()=>{const scope=st.canShare&&($('input[name=lscope]:checked')||{}).value!=='me'?'cls':'me';if(await put(scope,'links',newId(),{...data,ts:Date.now()}))toast('เพิ่มลิงก์แล้ว')},'ใส่รหัสห้องเพื่อโพสต์ลิงก์นี้ให้ทุกคนในห้องเห็น')});
-$('#l-del').onclick=()=>{const l=editingL;if(!l)return;$('#dL').close();const bd={subj:l.subj,label:l.label,url:l.url,ts:l.ts};del(l.scope,'links',l.id).then(ok=>ok&&toast('ลบลิงก์แล้ว',()=>put(l.scope,'links',l.id,bd)))};
+$('#l-del').onclick=()=>{const l=editingL;if(!l)return;$('#dL').close();const bd={subj:l.subj,label:l.label,url:l.url,ts:l.ts};const go=()=>del(l.scope,'links',l.id).then(ok=>ok&&toast('ลบลิงก์แล้ว',()=>put(l.scope,'links',l.id,bd)));if(l.scope==='me')go();else gateAdmin(go,'ใส่รหัสแอดมินเพื่อลบลิงก์นี้')};
 
 /* subjects dialog */
 function srow(s){return`<div class="srow" data-id="${esc(s.id)}"><input type="color" value="${s.color}" aria-label="สีวิชา"><input class="ssym" maxlength="3" value="${esc(s.sym)}" aria-label="ตัวย่อ"><input class="snm" maxlength="40" value="${esc(s.name)}" aria-label="ชื่อวิชา"><input class="stc" maxlength="60" value="${esc(s.teacher)}" placeholder="ครูผู้สอน" aria-label="ครูผู้สอน"><button type="button" class="ib" data-rm aria-label="ลบวิชา">${I.trash}</button></div>`}
@@ -914,7 +917,7 @@ function vShow(){const x=vList[vIdx];if(!x)return;const w=x.w,s=subjOf(w.subj),t
  $('#v-sub').textContent=s.name+' · '+ago(w.ts);$('#v-h').textContent=w.title||(t&&t.title)||'งานที่เสร็จแล้ว';
  $('#v-n').textContent=(vIdx+1)+' / '+vList.length;$('#v-note').textContent=w.note||'';$('#v-open').href=blob(x.id);
  $('#v-prev').disabled=vIdx===0;$('#v-next').disabled=vIdx===vList.length-1;
- const del=$('#v-del');del.hidden=!st.canShare||!st.cloud;vArmed=false;del.textContent='ลบวาร์ปนี้'}
+ const del=$('#v-del');del.hidden=!st.cloud;vArmed=false;del.textContent='ลบวาร์ปนี้'}
 function vGo(k){k=Math.max(0,Math.min(vList.length-1,k));strip.scrollTo({left:k*strip.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});vIdx=k;vShow()}
 let vst;strip.addEventListener('scroll',()=>{clearTimeout(vst);vst=setTimeout(()=>{const k=Math.round(strip.scrollLeft/Math.max(1,strip.clientWidth));if(k!==vIdx){vIdx=k;vShow()}},80)});
 $('#v-prev').onclick=()=>vGo(vIdx-1);$('#v-next').onclick=()=>vGo(vIdx+1);
@@ -922,7 +925,7 @@ $('#dV').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault
 $('#v-del').onclick=async()=>{const x=vList[vIdx];if(!x)return;const del=$('#v-del');
  if(!vArmed){vArmed=true;del.textContent='กดอีกครั้งเพื่อลบถาวร';return}
  const w=x.w;$('#dV').close();
- if(await del_('cls','warps',w.id)){try{await sb.storage.from(BUCKET).remove(w.imgs)}catch(e){}toast('ลบวาร์ปแล้ว')}};
+ gateAdmin(async()=>{if(await del_('cls','warps',w.id)){try{await sb.storage.from(BUCKET).remove(w.imgs)}catch(e){}toast('ลบวาร์ปแล้ว')}},'ใส่รหัสแอดมินเพื่อลบวาร์ปนี้')};
 const del_=(...a)=>del(...a);
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'){const p=t.closest('.ph,.slide');if(p)p.classList.add('broken')}},true);
 
@@ -1012,6 +1015,7 @@ function setSync(){const el=$('#sync');let t,c;
  if(!st.cloud){t='บันทึกไว้ในเบราว์เซอร์นี้';c='#9aa1ad'}
  else if(st.slow){t='เชื่อมต่อไม่ได้ ข้อมูลอาจยังไม่ล่าสุด';c='#e0a100'}
  else if(!st.loaded.all){t='กำลังโหลดงานของห้อง…';c='#9aa1ad'}
+ else if(st.isAdmin){t='โหมดแอดมิน · ลบโพสต์ได้';c='#d93025'}
  else if(st.canShare){t='โหมดโพสต์ · อัปเดตสด';c='#1f9d55'}
  else{t='งานของห้อง · อัปเดตสด';c='#2357e8'}
  el.textContent=t;el.style.setProperty('--sc',c);
@@ -1020,18 +1024,23 @@ function setSync(){const el=$('#sync');let t,c;
   :'ทุกคนดูงาน วาร์ป และลิงก์ของห้องได้ การติ๊กส่งงานและงานที่เพิ่มเองเก็บในเบราว์เซอร์นี้ของคุณ ใช้ “สำรองข้อมูล” ในตั้งค่าเพื่อย้ายไปเครื่องอื่น'}
 
 /* ---------- cloud (Supabase) ---------- */
-function authUI(){const b=$('#bAuth');b.hidden=!st.cloud;b.textContent=st.canShare?'ออกจากโหมดโพสต์':'โหมดโพสต์'}
-const AUTH_MSG=$('#a-msg').textContent;let pendingPost=null;
+function authUI(){const b=$('#bAuth');b.hidden=!st.cloud;b.textContent=st.isAdmin?'ออกจากโหมดแอดมิน':st.canShare?'ออกจากโหมดโพสต์':'โหมดโพสต์'}
+const AUTH_MSG=$('#a-msg').textContent;let pendingPost=null,authMode='post';
+const ADMIN_EMAIL=String(CFG.admin||'tep-admin@example.com');
 function gate(fn,msg){if(!st.cloud||st.canShare)return fn();pendingPost=fn;openAuth(msg)}
-$('#dA').addEventListener('close',()=>{if(pendingPost){pendingPost=null;toast('ยังไม่ได้โพสต์ ต้องใส่รหัสห้องก่อน')}});
-function openAuth(msg){$('#a-msg').textContent=typeof msg==='string'?msg:AUTH_MSG;$('#a-go').textContent=typeof msg==='string'?'โพสต์เลย':'เข้าโหมดโพสต์';$('#a-pw').value='';$('#a-err').hidden=true;$('#dA').showModal();setTimeout(()=>$('#a-pw').focus(),40)}
-$('#bAuth').onclick=async()=>{if(!st.canShare){openAuth();return}try{await sb.auth.signOut()}catch(e){}setAuth(null);toast('ออกจากโหมดโพสต์แล้ว')};
-$('#fA').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#a-pw').value;if(!pw)return;const go=$('#a-go'),er=$('#a-err');go.disabled=true;er.hidden=true;
- try{const r=await sb.auth.signInWithPassword({email:CFG.email,password:pw});if(r.error)throw r.error;setAuth(r.data.session);const fn=pendingPost;pendingPost=null;$('#dA').close();if(fn)fn();else toast('เข้าโหมดโพสต์แล้ว เพิ่มงานและอัปโหลดวาร์ปให้ห้องได้เลย')}
- catch(err){er.hidden=false;er.textContent=/invalid|credentials/i.test((err&&err.message)||'')?'รหัสห้องไม่ถูกต้อง':'เข้าไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'}
+function gateAdmin(fn,msg){if(!st.cloud||st.isAdmin)return fn();pendingPost=fn;openAuth(msg,'admin')}
+$('#dA').addEventListener('close',()=>{if(pendingPost){pendingPost=null;toast(authMode==='admin'?'ยังไม่ได้ลบ ต้องใส่รหัสแอดมินก่อน':'ยังไม่ได้โพสต์ ต้องใส่รหัสห้องก่อน')}});
+function openAuth(msg,mode){authMode=mode==='admin'?'admin':'post';const adm=authMode==='admin';
+ $('#dA-h').textContent=adm?'ยืนยันการลบ':'โหมดโพสต์';$('#a-lbl').textContent=adm?'รหัสแอดมิน':'รหัสห้อง';
+ $('#a-msg').textContent=typeof msg==='string'?msg:AUTH_MSG;$('#a-go').textContent=adm?'ลบเลย':typeof msg==='string'?'โพสต์เลย':'เข้าโหมดโพสต์';$('#a-go').classList.toggle('danger',adm);
+ $('#a-pw').value='';$('#a-err').hidden=true;$('#dA').showModal();setTimeout(()=>$('#a-pw').focus(),40)}
+$('#bAuth').onclick=async()=>{if(!st.canShare){openAuth();return}const was=st.isAdmin;try{await sb.auth.signOut()}catch(e){}setAuth(null);toast(was?'ออกจากโหมดแอดมินแล้ว':'ออกจากโหมดโพสต์แล้ว')};
+$('#fA').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#a-pw').value;if(!pw)return;const go=$('#a-go'),er=$('#a-err');go.disabled=true;er.hidden=true;const adm=authMode==='admin';
+ try{const r=await sb.auth.signInWithPassword({email:adm?ADMIN_EMAIL:CFG.email,password:pw});if(r.error)throw r.error;setAuth(r.data.session);const fn=pendingPost;pendingPost=null;$('#dA').close();if(fn)fn();else toast('เข้าโหมดโพสต์แล้ว เพิ่มงานและอัปโหลดวาร์ปให้ห้องได้เลย')}
+ catch(err){er.hidden=false;er.textContent=/invalid|credentials/i.test((err&&err.message)||'')?(adm?'รหัสแอดมินไม่ถูกต้อง':'รหัสห้องไม่ถูกต้อง'):'เข้าไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'}
  finally{go.disabled=false}});
-function setAuth(s){const ok=!!(s&&s.user&&(s.user.email||'').toLowerCase()===String(CFG.email||'').toLowerCase());
- if(ok!==st.canShare){st.canShare=ok;setSync();render()}authUI()}
+function setAuth(s){const em=(s&&s.user&&s.user.email||'').toLowerCase();const adm=!!em&&em===ADMIN_EMAIL.toLowerCase();const ok=adm||(!!em&&em===String(CFG.email||'').toLowerCase());
+ if(ok!==st.canShare||adm!==!!st.isAdmin){st.canShare=ok;st.isAdmin=adm;setSync();render()}authUI()}
 const toMap=rows=>{const o={};(rows||[]).forEach(r=>{if(r&&typeof r.id==='string'){const{id,...rest}=r;o[id]=rest}});return o};
 async function loadTable(t){
  if(t==='settings'){const r=await sb.from('settings').select('key,value').eq('key','subjects');if(r.error)throw r.error;const row=r.data&&r.data[0];st.cls.subjects=row&&row.value?cleanSubj(row.value.list):null;return}
