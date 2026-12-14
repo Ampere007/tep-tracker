@@ -222,6 +222,23 @@ ul.wl{list-style:none;margin:0;padding:6px}
 .drop.over,.drop:hover{border-color:var(--ink);border-style:solid}
 .drop:focus-within{outline:3px solid #2357e8;outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.topen{all:unset;display:block;cursor:pointer;min-width:0;border-radius:8px}
+.topen:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.topen:hover .tt{text-decoration:underline;text-underline-offset:3px}
+.it.done .topen:hover .tt{text-decoration:line-through underline}
+.dmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mute);font-size:14px}
+.dnote{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:10px 12px;border-radius:10px}
+.dsec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.dsec h3{font-size:17px;margin:0}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.dgrid button{all:unset;cursor:pointer;position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.dgrid button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.dgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.dgrid small{position:absolute;left:6px;bottom:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dnone{padding:14px;border:2px dashed var(--line);border-radius:12px;color:var(--mute);text-align:center;font-size:14px}
+.dme{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line)}
+.dme .chk{flex:none}
+.dme small{color:var(--mute)}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
 .thumbs:empty{display:none}
 .th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft)}
@@ -395,6 +412,13 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
     <p class="fine" id="fine"></p>
   </div>
 </section>
+
+<dialog id="dD" aria-labelledby="dD-h">
+  <form method="dialog" id="fD">
+    <div class="dh"><h2 id="dD-h"></h2><button type="button" class="ib" data-close aria-label="ปิด"></button></div>
+    <div id="dD-body"></div>
+  </form>
+</dialog>
 
 <dialog id="dT" aria-labelledby="dT-h">
   <form id="fT" autocomplete="off">
@@ -647,6 +671,7 @@ function render(){
  const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;
  const now=new Date();const tasks=allTasks();WT=warpsByTask();
  renderTiles(tasks);renderNext(tasks,now);renderAlerts(tasks,now);renderQA();renderFchip();
+ if(dTask)renderDetail();
  if(st.view==='tasks')renderTasks(tasks,now);else if(st.view==='warps'){renderGallery(tasks);renderLinks()}else renderCal(tasks,now);
  if(fk){const el=document.querySelector('[data-k="'+CSS.escape(fk)+'"]');if(el)el.focus({preventScroll:true})}
 }
@@ -706,9 +731,9 @@ function itemHTML(t,now){
  return`<li class="it${t.done?' done':''}${b==='over'?' over':''}">
  <button class="chk" data-a="toggle" data-id="${esc(t.id)}" data-sc="${t.scope}" data-k="c-${esc(t.id)}" aria-pressed="${t.done}" aria-label="${t.done?'ยกเลิกว่าส่งแล้ว: ':'ทำเครื่องหมายว่าส่งแล้ว: '}${esc(t.title)}">${I.check}</button>
  <span class="sy" style="--c:${s.color}" aria-hidden="true">${esc(s.sym)}</span>
- <div><div class="tt">${t.imp?'<span class="imp">สำคัญ</span>':''}${esc(t.title)}</div>
+ <button class="topen" data-a="open" data-id="${esc(t.id)}" data-sc="${t.scope}" aria-label="เปิดงาน ${esc(t.title)}"><div class="tt">${t.imp?'<span class="imp">สำคัญ</span>':''}${esc(t.title)}</div>
  <div class="meta"><span class="sn" style="--c:${s.color}">${esc(s.name)}</span><span>${esc(t.type)}</span>${d?`<span>ส่ง ${fmtDue(d)}</span>`:''}${t.scope==='me'&&st.cloud?'<span class="tag">เฉพาะฉัน</span>':''}</div>
- ${t.note?`<p class="note">${esc(t.note)}</p>`:''}</div>
+ ${t.note?`<p class="note">${esc(t.note)}</p>`:''}</button>
  <div class="side">${WT[t.id]?`<button class="wbtn" data-a="viewTask" data-id="${esc(t.id)}">วาร์ป ${WT[t.id].reduce((n,w)=>n+w.imgs.length,0)} รูป</button>`:''}${d&&!t.done?`<span class="due ${b}">${rel(d,now)}</span>`:''}<span class="acts">
  ${st.cloud?`<button class="ib" data-a="upFor" data-id="${esc(t.id)}" data-sc="${t.scope}" title="อัปโหลดวาร์ป" aria-label="อัปโหลดรูปงานนี้">${I.cam}</button>`:''}
  ${t.url?`<a class="ib" href="${esc(t.url)}" target="_blank" rel="noopener" title="เปิดลิงก์งาน" aria-label="เปิดลิงก์งาน">${I.out}</a>`:''}
@@ -810,6 +835,8 @@ document.addEventListener('click',e=>{
  else if(a==='upFor'){const t=findTask(id,sc);if(t)openUpload({task:t.id})}
  else if(a==='viewWarp'){const w=allWarps().find(x=>x.id===id);if(w)openViewer([w])}
  else if(a==='viewTask'){const ws=WT[id];if(ws&&ws.length)openViewer(ws.slice().reverse())}
+ else if(a==='open'){const t=findTask(id,sc);if(t)openDetail(t)}
+ else if(a==='dImg'){const ws=dTask&&WT[dTask.id];if(ws)openViewer(ws.slice().reverse(),+b.dataset.n||0)}
  else if(a==='editLink'){const l=findLink(id,sc);if(l)openLink(l)}
  else if(a==='copyLink'){const l=findLink(id,sc);if(l)copyText(l.url,'คัดลอกลิงก์แล้ว')}
  else if(a==='jump'){if(st.view!=='tasks')location.hash='tasks';st.status='open';setView('tasks');const g=$('#g-'+b.dataset.g);if(g)g.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -907,12 +934,32 @@ $('#bk-load').onclick=async()=>{let o;try{o=JSON.parse($('#bk-in').value)}catch(
  if(!st.canShare&&cleanSubj(o.subjects)){local.subjects=cleanSubj(o.subjects);saveLocal()}
  $('#bk-in').value='';render();toast('นำเข้าแล้ว '+n+' รายการ')};
 
+/* task detail */
+let dTask=null;
+function openDetail(t){dTask={id:t.id,scope:t.scope};renderDetail();if(!$('#dD').open)$('#dD').showModal()}
+function renderDetail(){if(!dTask)return;const t=findTask(dTask.id,dTask.scope);if(!t){if($('#dD').open)$('#dD').close();dTask=null;return}
+ const now=new Date(),s=subjOf(t.subj),d=parseDue(t.due),b=bucket(t,now),ws=(WT[t.id]||[]).slice().reverse();
+ $('#dD-h').textContent=t.title;
+ let n=0;const imgs=ws.map(w=>w.imgs.map((im,i)=>{const k=n++;return`<button type="button" data-a="dImg" data-n="${k}" aria-label="ดูรูปที่ ${k+1}"><img src="${blob(esc(im))}" alt="" loading="lazy">${i===0&&w.note?`<small>${esc(w.note)}</small>`:''}</button>`}).join('')).join('');
+ const ed=canEdit(t);
+ $('#dD-body').innerHTML=`<div style="display:flex;flex-direction:column;gap:12px">
+ <div class="dmeta"><span class="pill" style="--c:${s.color}">${esc(s.sym)} · ${esc(s.name)}</span><span>${esc(t.type)}</span>${t.imp?'<span class="imp">สำคัญ</span>':''}${t.scope==='me'&&st.cloud?'<span class="tag">เฉพาะฉัน</span>':''}</div>
+ ${d?`<div><b>ส่ง ${fmtDue(d)}</b>${!t.done?` · <span class="due ${b}">${rel(d,now)}</span>`:''}</div>`:'<div class="dmeta">ยังไม่กำหนดวันส่ง</div>'}
+ ${t.note?`<p class="dnote">${esc(t.note)}</p>`:''}
+ ${t.url?`<a class="ghost" style="align-self:flex-start" href="${esc(t.url)}" target="_blank" rel="noopener">เปิดลิงก์งาน</a>`:''}
+ <div class="dme"><button type="button" class="chk" data-a="toggle" data-id="${esc(t.id)}" data-sc="${t.scope}" aria-pressed="${t.done}" aria-label="${t.done?'ยกเลิกว่าส่งแล้ว':'ทำเครื่องหมายว่าส่งแล้ว'}">${I.check}</button><div><b>${t.done?'ฉันส่งแล้ว ✓':'ฉันยังไม่ได้ส่ง'}</b><br><small>ติ๊กนี้เห็นแค่คุณ เพื่อนแต่ละคนต้องติ๊กของตัวเอง</small></div></div>
+ <div class="dsec"><h3>วาร์ปของงานนี้${n?` · ${n} รูป`:''}</h3>${st.cloud?`<button type="button" class="pri" data-a="upFor" data-id="${esc(t.id)}" data-sc="${t.scope}">+ อัปโหลดวาร์ป</button>`:''}</div>
+ ${n?`<div class="dgrid">${imgs}</div>`:`<div class="dnone">ยังไม่มีใครอัปวาร์ปของงานนี้${st.cloud?' ทำเสร็จแล้วกด “+ อัปโหลดวาร์ป” ให้เพื่อนดูได้เลย':''}</div>`}
+ ${ed?`<div class="df"><button type="button" class="ghost" data-a="edit" data-id="${esc(t.id)}" data-sc="${t.scope}">แก้ไขงาน</button></div>`:''}
+ </div>`}
+$('#dD').addEventListener('close',()=>{dTask=null});
+
 /* viewer */
 let vList=[],vIdx=0,vArmed=false;
 const strip=$('#v-strip');
-function openViewer(ws){vList=[];ws.forEach(w=>w.imgs.forEach((id,i)=>vList.push({w,id,i})));if(!vList.length)return;vIdx=0;vArmed=false;
+function openViewer(ws,start){vList=[];ws.forEach(w=>w.imgs.forEach((id,i)=>vList.push({w,id,i})));if(!vList.length)return;vIdx=Math.max(0,Math.min(vList.length-1,start|0));vArmed=false;
  strip.innerHTML=vList.map((x,k)=>`<div class="slide"><img src="${blob(esc(x.id))}" alt="รูปที่ ${k+1}"${k>1?' loading="lazy"':''}></div>`).join('');
- $('#dV').showModal();strip.scrollLeft=0;vShow();strip.focus()}
+ $('#dV').showModal();strip.scrollLeft=vIdx*strip.clientWidth;vShow();strip.focus()}
 function vShow(){const x=vList[vIdx];if(!x)return;const w=x.w,s=subjOf(w.subj),t=allTasks().find(z=>z.id===w.task);
  $('#v-sub').textContent=s.name+' · '+ago(w.ts);$('#v-h').textContent=w.title||(t&&t.title)||'งานที่เสร็จแล้ว';
  $('#v-n').textContent=(vIdx+1)+' / '+vList.length;$('#v-note').textContent=w.note||'';$('#v-open').href=blob(x.id);
@@ -971,7 +1018,7 @@ $('#fU').addEventListener('submit',async e=>{e.preventDefault();if(upBusy)return
   prog.textContent='กำลังบันทึก…';
   const tid=$('#u-task').value,t=tid&&allTasks().find(x=>x.id===tid);
   const doc={subj:t?t.subj:(($('input[name=usubj]:checked')||{}).value||subjects()[0].id),task:tid||'',title:($('#u-title').value.trim()||(t?t.title:'')).slice(0,80),note:$('#u-note').value.trim().slice(0,500),imgs:ids,ts:Date.now()};
-  if(await put('cls','warps',wid,doc)){upBusy=false;$('#dU').close();toast('อัปโหลดวาร์ปแล้ว '+ids.length+' รูป');if(st.view!=='warps')location.hash='warps'}
+  if(await put('cls','warps',wid,doc)){upBusy=false;$('#dU').close();toast('อัปโหลดวาร์ปแล้ว '+ids.length+' รูป');if(st.view!=='warps'&&!dTask)location.hash='warps'}
   else throw{code:'save'}}
  catch(err){if(ids.length)try{await sb.storage.from(BUCKET).remove(ids)}catch(x){}prog.textContent=err&&err.code==='save'?'บันทึกวาร์ปไม่สำเร็จ ลองอีกครั้ง':upMsg(err)}
  finally{upBusy=false;go.disabled=false}});
