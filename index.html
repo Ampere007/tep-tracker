@@ -606,7 +606,8 @@ const DEF_SUBJ=[
  {id:'bio',name:'ชีววิทยา',sym:'Bi',color:'#15803d',teacher:''},
  {id:'math',name:'คณิตศาสตร์',sym:'Ma',color:'#d61f4f',teacher:''},
  {id:'eng',name:'ภาษาอังกฤษ',sym:'En',color:'#6d3fd6',teacher:''},
- {id:'thai',name:'ภาษาไทย',sym:'Th',color:'#0f766e',teacher:''}
+ {id:'thai',name:'ภาษาไทย',sym:'Th',color:'#0f766e',teacher:''},
+ {id:'pe',name:'พลศึกษา',sym:'PE',color:'#b45309',teacher:''}
 ];
 const TYPES=['การบ้าน','รายงาน','แล็บ','ควิซ','สอบ','โปรเจกต์','อื่น ๆ'];
 const PRESETS=[['Classroom','https://classroom.google.com/c/…'],['Google Meet','https://meet.google.com/abc-defg-hij'],['Google Drive','https://drive.google.com/drive/folders/…'],['LINE กลุ่ม','https://line.me/R/ti/g/…'],['Zoom','https://zoom.us/j/…'],['ชีทคะแนน','https://docs.google.com/spreadsheets/…'],['สไลด์ / ชีท','https://docs.google.com/…'],['อื่น ๆ','https://']];
@@ -673,7 +674,8 @@ function cleanSubj(list){if(!Array.isArray(list))return null;
 
 /* ---------- derived ---------- */
 function subjects(){const l=(st.canShare?st.cls.subjects:(cleanSubj(local.subjects)||st.cls.subjects))||DEF_SUBJ;
- return l.some(x=>x.id==='thai'||x.name==='ภาษาไทย')||l.length>=12?l:l.concat(DEF_SUBJ.filter(x=>x.id==='thai'))}
+ const add=[['thai',/ภาษาไทย/],['pe',/พล|พละ/]].filter(([id,re])=>!l.some(x=>x.id===id||re.test(x.name))).map(([id])=>DEF_SUBJ.find(x=>x.id===id));
+ return add.length&&l.length+add.length<=12?l.concat(add):l}
 function subjOf(id){return subjects().find(s=>s.id===id)||{id,name:'วิชาอื่น',sym:'··',color:'#5b6170',teacher:''}}
 function allTasks(){const a=[];
  for(const[id,t]of Object.entries(st.cls.tasks)){const c=cleanTask(t);if(!c)continue;const d=st.me.done[id];c.done=!!(d&&d.done);c.doneAt=d?+d.at||0:0;a.push({...c,id,scope:'cls'})}
