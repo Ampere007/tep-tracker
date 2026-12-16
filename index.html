@@ -42,6 +42,22 @@ h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0}
 /* buttons */
 .pri,.ghost,.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;white-space:nowrap}
 .pri{background:var(--ink);color:var(--bg);border:2px solid var(--ink)}
+.dnb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #111;background:linear-gradient(135deg,#ffd84a 0%,#ffb347 55%,#ff7aa8 100%);color:#111;font:700 15px var(--fh);box-shadow:3px 3px 0 #111;cursor:pointer;white-space:nowrap;transition:transform .12s,box-shadow .12s}
+.dnb:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 #111}
+.dnb:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.dnb .hrt{display:inline-block;animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{0%,60%,100%{transform:scale(1)}20%{transform:scale(1.25)}40%{transform:scale(.95)}}
+@media(prefers-reduced-motion:reduce){.dnb .hrt{animation:none}}
+.dn{width:min(420px,calc(100vw - 24px))}
+.dn .dnbody{display:flex;flex-direction:column;gap:14px;padding:22px 22px 20px;text-align:center}
+.dn .big{font-size:52px;line-height:1}
+.dn h2{margin:0;font-size:24px}
+.dn p{margin:0;color:var(--mute);line-height:1.6}
+.dn .qr{display:block;width:auto;height:auto;max-width:min(100%,300px);max-height:min(50dvh,420px);margin:0 auto;border-radius:14px;border:2px solid var(--edge);background:#fff}
+.dn .dact{display:flex;flex-direction:column;gap:8px}
+.dn .dact>*{justify-content:center;text-align:center;text-decoration:none}
+.dn .dnb{min-height:50px;font-size:17px}
+.dn .tip{font-size:13px}
 .pri:hover{filter:brightness(1.15)}
 .ghost{background:var(--card);border:2px solid var(--line)}
 .ghost:hover{border-color:var(--ink)}
@@ -56,7 +72,8 @@ h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0}
 .sub{margin:2px 0 0;color:var(--mute);font-size:14px}
 .sync{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sc,#9aa1ad)}
-@media(max-width:760px){.top .row{row-gap:8px}.brand{flex:1 1 calc(100% - 150px);min-width:0}.brand>div{min-width:0}.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bAdd{order:1}.top .sync{order:2;margin-right:auto}#bSet{order:3}#bAuth{order:4}.top .ghost,.top .pri{padding-inline:14px}}
+@media(max-width:760px){.top .row{row-gap:8px}.brand{flex:1 1 calc(100% - 150px);min-width:0}.brand>div{min-width:0}.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bAdd{order:1}.top .sync{order:2;margin-right:auto}#bSet{order:3}#bAuth{order:4}.top .ghost,.top .pri{padding-inline:14px}
+ #bDonate{order:2;margin-right:auto}.top .sync{order:3;margin-right:0;font-size:0;gap:0}#bSet{order:4}#bAuth{order:5}.dnb .dnw{display:none}}
 .mig{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}
 
 /* hero */
@@ -358,6 +375,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
       <button class="ib" id="bSet" title="ตั้งค่าวิชา" aria-label="ตั้งค่าวิชาและสำรองข้อมูล"></button>
       <button class="ghost" id="bAuth" hidden>โหมดโพสต์</button>
       <button class="pri" id="bAdd">+ เพิ่มงาน</button>
+      <button class="dnb" id="bDonate" type="button" aria-label="โดเนทให้ Ampere คนทำเว็บ"><span class="hrt" aria-hidden="true">💛</span> Donate <span class="dnw">ให้ Ampere</span></button>
     </div>
     <div class="mig" id="mig" hidden></div>
   </div>
@@ -441,6 +459,23 @@ details p{font-size:14px;color:var(--mute);margin:8px 0}
     <p class="credit">ตามงาน TEP · made by <b>Ampere</b><span id="visits" hidden></span></p>
   </div>
 </section>
+
+<dialog id="dDn" class="dn" aria-labelledby="dn-h">
+  <div class="dnbody" id="dn-ask">
+    <div class="big" aria-hidden="true">🥤💛</div>
+    <h2 id="dn-h">อยากโดเนทให้ Ampere ไหม?</h2>
+    <p>เว็บนี้ Ampere ทำให้เพื่อน ๆ ใช้ฟรี ไม่มีโฆษณา ถ้ามันช่วยให้ส่งงานทันหรือได้ลอกวาร์ป เลี้ยงน้ำคนทำเว็บสักแก้วเป็นกำลังใจได้นะ 🙏<br>ทุกบาทช่วยให้มีแรงทำฟีเจอร์ใหม่ ๆ ต่อ</p>
+    <div class="dact"><button type="button" class="dnb" id="dn-yes"><span class="hrt" aria-hidden="true">💛</span> โดเนทให้ Ampere</button><button type="button" class="ghost" id="dn-no">ไม่เป็นไร ปิดและไม่ต้องเตือนอีก</button></div>
+    <p class="tip">เปลี่ยนใจทีหลังได้ กดปุ่ม 💛 Donate มุมขวาบนได้ตลอด</p>
+  </div>
+  <div class="dnbody" id="dn-qr" hidden>
+    <h2 id="dn-h2">โดเนทให้ Ampere 💛</h2>
+    <p>สแกน QR พร้อมเพย์ด้วยแอปธนาคารไหนก็ได้ ใส่จำนวนเท่าไหร่ก็ได้</p>
+    <img class="qr" id="dn-img" alt="QR พร้อมเพย์สำหรับโดเนทให้ Ampere" width="885" height="1200">
+    <div class="dact"><a class="pri" id="dn-save" href="donate-qr.jpg" download="donate-ampere-qr.jpg">บันทึกรูป QR</a><button type="button" class="ghost" data-close>ปิด</button></div>
+    <p class="tip">ใช้มือถือเครื่องเดียวกัน? กด “บันทึกรูป QR” แล้วเปิดแอปธนาคาร เลือกสแกนจากรูปในเครื่องได้เลย ขอบคุณมาก ๆ 🙏</p>
+  </div>
+</dialog>
 
 <dialog id="dD" aria-labelledby="dD-h">
   <form method="dialog" id="fD">
@@ -1005,6 +1040,18 @@ function openLinkWarp(w){const ts=allTasks().filter(t=>t.scope==='cls').sort((a,
 $('#fW').addEventListener('submit',e=>{e.preventDefault();const w=linkingW,tid=$('#w-task').value,t=allTasks().find(x=>x.id===tid);if(!w||!t)return;$('#dW').close();
  const doc={subj:t.subj,task:t.id,title:w.title||t.title,note:w.note||'',imgs:w.imgs,ts:w.ts||Date.now()};
  gate(async()=>{if(await put('cls','warps',w.id,doc))toast('ผูกวาร์ปกับ “'+t.title.slice(0,30)+'” แล้ว')},'ใส่รหัสห้องเพื่อผูกวาร์ปนี้กับงาน')});
+
+/* donate */
+const DN_KEY='tep-donate-seen';
+function openDonate(qr){const d=$('#dDn');$('#dn-ask').hidden=!!qr;$('#dn-qr').hidden=!qr;d.setAttribute('aria-labelledby',qr?'dn-h2':'dn-h');
+ if(qr){const im=$('#dn-img');if(!im.getAttribute('src'))im.src='donate-qr.jpg'}
+ if(!d.open)d.showModal()}
+$('#bDonate').onclick=()=>openDonate(true);
+$('#dn-yes').onclick=()=>openDonate(true);
+$('#dn-no').onclick=()=>{$('#dDn').close();toast('โอเค จะไม่เด้งอีกแล้ว เปลี่ยนใจกด 💛 Donate มุมขวาบนได้นะ')};
+setTimeout(function tryAsk(){let seen=false;try{seen=!!localStorage.getItem(DN_KEY)}catch(e){seen=true}if(seen)return;
+ if(document.querySelector('dialog[open]')){setTimeout(tryAsk,4000);return}
+ try{localStorage.setItem(DN_KEY,String(Date.now()))}catch(e){}openDonate(false)},1500);
 
 /* task detail */
 let dTask=null;
